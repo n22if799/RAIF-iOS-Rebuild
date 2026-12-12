@@ -96,10 +96,11 @@ public enum AddonValidationError: Error, Equatable {
 }
 public enum StremioAddonValidator {
     public static func validateManifestURL(_ url: URL) throws {
-        guard let scheme = url.scheme?.lowercased() else { throw AddonValidationError.invalidURL }
-        if scheme == "http", ["localhost", "127.0.0.1", "::1"].contains(url.host?.lowercased() ?? "") { return }
+        guard let scheme = url.scheme?.lowercased(),
+              let host = url.host?.lowercased(), !host.isEmpty,
+              url.user == nil, url.password == nil else { throw AddonValidationError.invalidURL }
+        if scheme == "http", ["localhost", "127.0.0.1", "::1"].contains(host) { return }
         guard scheme == "https" else { throw AddonValidationError.insecureTransport }
-        guard url.host != nil, url.user == nil, url.password == nil else { throw AddonValidationError.invalidURL }
     }
     public static func decodeManifest(_ data: Data, requireStreams: Bool = false) throws -> StremioAddonManifest {
         let manifest: StremioAddonManifest
@@ -151,7 +152,12 @@ public enum StremioStreamLink: Equatable, Sendable {
         guard let components = URLComponents(string: value), let scheme = components.scheme?.lowercased() else {
             return .unsupported("Malformed link")
         }
-        if scheme == "https" || scheme == "http", let url = URL(string: value), url.host != nil {
+        if scheme == "https" || scheme == "http",
+           let url = URL(string: value),
+           let direct = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           let host = direct.host, !host.isEmpty,
+           direct.user == nil, direct.password == nil,
+           direct.port.map({ (1...65535).contains($0) }) ?? true {
             return .direct(url)
         }
         if scheme == "magnet" {
