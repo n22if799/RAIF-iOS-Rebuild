@@ -36,17 +36,28 @@ The binary retains enough symbol metadata to identify substantial parts of the a
 
 ### Torrent / P2P
 - `TorrentEngine.prepare`
+- `TorrentEngine.ensureEngine`
 - `TorrentEngine.streamURL`
+- `TorrentEngine.addTorrent`
+- `TorrentEngine.prepareStream`
+- `TorrentEngine.awaitEvent`
+- `TorrentEngine.checkStatus`
+- `TorrentEngine.stopLocked`
 - `TorrentEngine.stop`
 - `CinemaAPIC.torrentURL`
 - `CinemaxAppleBridge.streamTorrent`
 - `CinemaxAppleBridge.stopTorrent`
-- Numerous libtorrent symbols for sessions, peers, trackers, hashing, and web seeds are present in the executable.
+- 14,263 libtorrent-related symbol entries are present, covering sessions, peers, trackers, hashing, and web seeds. This is strong evidence that the torrent engine code is statically linked into the main executable.
 
 ### Player and UI names
 The binary contains names including `PlayerScreen`, `MPVSurface`, `MPVViewController`, `SystemPlayerScreen`, `ExternalPlayerScreen`, `StreamProber`, `PlayerOptionsPanel`, `PlayerChaptersSheet`, `AddonCatalogBrowser`, and `InstalledAddonRow`.
 
 These names provide a useful map for reconstruction, but not the original SwiftUI or Kotlin source bodies.
+
+## Recovered source-health and selection interfaces
+- `SourceStatsStore.loadAll`, `load`, `recordSuccess`, `recordFailure`, and `clear`.
+- `SourceStats` exposes failure count, whether a source has played, last success/failure timestamps, and time-to-first-frame.
+- `core.bestSource` and `core.nextUntriedSource` accept candidate streams, source history, quality/selection context, and time inputs. This gives a concrete starting point for rebuilding source ranking and fallback behavior.
 
 ## Embedded framework clarification
 The bundle contains 27 framework directories whose Mach-O files are approximately 51 KB each. LLVM inspection found zero-sized `__text` sections and zero symbol-table entries in those framework binaries. The main executable does not list these custom frameworks as dynamic dependencies. Therefore these embedded framework files appear to be stub shells, not the actual media libraries. The actual mpv/FFmpeg/libtorrent code appears in the main executable itself.
