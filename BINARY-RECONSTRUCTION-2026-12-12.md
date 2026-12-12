@@ -76,7 +76,7 @@ The bundle contains 27 framework directories whose Mach-O files are approximatel
 ## Repair already made
 - Fixed the SHA-1 implementation in `extracted/CINEMAX.app/nuvio-compat.js`; it previously returned an MD5 digest.
 - Added regression tests for SHA-1, MD5, SHA-256, and a basic Cheerio selector case.
-- GitHub Actions run 48972497253 completed successfully, including the tests, static inventory, and unsigned IPA packaging.
+- GitHub Actions run 48973139910 completed successfully, including the tests, static inventory, and unsigned IPA packaging.
 
 Important limitation: the JS shim header says the same compatibility code must also be kept in `IosNuvioScriptRuntime.kt`. That Kotlin source is not present in the IPA extraction. The bundled JS resource was fixed and tested, but the native embedded copy (if used by this build) cannot yet be synchronized without source-level access.
 
