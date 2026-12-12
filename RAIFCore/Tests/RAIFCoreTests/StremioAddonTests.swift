@@ -7,6 +7,14 @@ final class StremioAddonTests: XCTestCase {
         let manifest = try StremioAddonValidator.decodeManifest(Data(json.utf8), requireStreams: true)
         XCTAssertTrue(manifest.supportsStreams)
     }
+    func testMatchesOnlyAdvertisedTypesAndIDPrefixes() throws {
+        let json = #"{"id":"org.example","version":"1","name":"Streams","types":["movie"],"idPrefixes":["tt"],"resources":[{"name":"stream","types":["movie"],"idPrefixes":["tt"]}]}"#
+        let manifest = try StremioAddonValidator.decodeManifest(Data(json.utf8), requireStreams: true)
+        XCTAssertTrue(manifest.canHandleStream(type: "movie", id: "tt123456"))
+        XCTAssertFalse(manifest.canHandleStream(type: "series", id: "tt123456"))
+        XCTAssertFalse(manifest.canHandleStream(type: "movie", id: "kitsu:123"))
+    }
+
     func testRejectsManifestWithoutStreamWhenRequired() {
         let json = #"{"id":"org.example","version":"1","name":"Catalog","resources":["catalog"]}"#
         XCTAssertThrowsError(try StremioAddonValidator.decodeManifest(Data(json.utf8), requireStreams: true))
