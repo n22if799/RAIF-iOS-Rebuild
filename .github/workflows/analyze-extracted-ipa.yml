@@ -1,6 +1,11 @@
 name: Analyze extracted iOS app
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "tools/analyze_ipa.py"
+      - "extracted/CINEMAX.app/**"
+      - ".github/workflows/analyze-extracted-ipa.yml"
 jobs:
   analyze:
     runs-on: macos-14
