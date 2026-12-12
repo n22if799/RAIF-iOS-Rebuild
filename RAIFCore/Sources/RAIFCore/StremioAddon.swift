@@ -13,7 +13,7 @@ public struct StremioAddonManifest: Codable, Equatable, Sendable {
             if let name = try? container.decode(String.self) {
                 self.name = name; self.types = nil; self.idPrefixes = nil
             } else {
-                let object = try decoder.decode([String: FlexibleValue].self)
+                let object = try container.decode([String: FlexibleValue].self)
                 self.name = object["name"]?.string
                 self.types = object["types"]?.strings
                 self.idPrefixes = object["idPrefixes"]?.strings
@@ -43,10 +43,7 @@ public struct StremioAddonManifest: Codable, Equatable, Sendable {
         self.id = id; self.version = version; self.name = name; self.description = description
         self.resources = resources; self.types = types; self.idPrefixes = idPrefixes
     }
-
-    public var supportsStreams: Bool {
-        resources.contains { $0.name == "stream" || $0.name == nil && ($0.types?.contains("movie") == true || $0.types?.contains("series") == true) }
-    }
+    public var supportsStreams: Bool { resources.contains { $0.name == "stream" } }
 }
 
 public enum FlexibleValue: Codable, Equatable, Sendable {
@@ -86,16 +83,13 @@ public enum FlexibleValue: Codable, Equatable, Sendable {
 public enum AddonValidationError: Error, Equatable {
     case invalidURL, insecureTransport, invalidManifest(String), noStreamResource
 }
-
 public enum StremioAddonValidator {
     public static func validateManifestURL(_ url: URL) throws {
-        guard let scheme = url.scheme?.lowercased(), scheme == "https" else {
-            if url.scheme?.lowercased() == "http", ["localhost", "127.0.0.1", "::1"].contains(url.host?.lowercased() ?? "") { return }
-            throw AddonValidationError.insecureTransport
-        }
+        guard let scheme = url.scheme?.lowercased() else { throw AddonValidationError.invalidURL }
+        if scheme == "http", ["localhost", "127.0.0.1", "::1"].contains(url.host?.lowercased() ?? "") { return }
+        guard scheme == "https" else { throw AddonValidationError.insecureTransport }
         guard url.host != nil, url.user == nil, url.password == nil else { throw AddonValidationError.invalidURL }
     }
-
     public static func decodeManifest(_ data: Data, requireStreams: Bool = false) throws -> StremioAddonManifest {
         let manifest: StremioAddonManifest
         do { manifest = try JSONDecoder().decode(StremioAddonManifest.self, from: data) }
@@ -106,6 +100,34 @@ public enum StremioAddonValidator {
         }
         if requireStreams && !manifest.supportsStreams { throw AddonValidationError.noStreamResource }
         return manifest
+    }
+}
+
+public struct StremioStreamDescriptor: Codable, Equatable, Sendable {
+    public struct BehaviorHints: Codable, Equatable, Sendable {
+        public var filename: String?
+        public var notWebReady: Bool?
+        public var bingeGroup: String?
+    }
+    public var name: String?
+    public var title: String?
+    public var description: String?
+    public var url: String?
+    public var infoHash: String?
+    public var fileIdx: Int?
+    public var externalUrl: String?
+    public var ytId: String?
+    public var behaviorHints: BehaviorHints?
+
+    public var playableLink: StremioStreamLink? {
+        if let url { return StremioStreamLink.parse(url, name: title ?? name) }
+        if let infoHash {
+            let hash = infoHash.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isHex = hash.count == 40 && hash.allSatisfy(\.isHexDigit)
+            let isBase32 = hash.count == 32 && hash.uppercased().allSatisfy { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains($0) }
+            if isHex || isBase32 { return .magnet(infoHash: hash, displayName: title ?? name) }
+        }
+        return nil
     }
 }
 
