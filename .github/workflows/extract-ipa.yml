@@ -1,5 +1,9 @@
 name: Extract iOS IPA
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-ipa.yml"
   release:
     types: [published]
 permissions:
@@ -12,27 +16,32 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Download IPA release asset
+      - name: Download latest uploaded IPA asset
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "${GITHUB_REF_NAME}" --pattern "*.ipa" --dir .
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSET_ID="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq '[.[] | .assets[] | select(.name | endswith(".ipa"))] | last | .id')"
+          test -n "$ASSET_ID" && test "$ASSET_ID" != "null"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/assets/$ASSET_ID" \
+            -H "Accept: application/octet-stream" > app-upload.ipa
+          test -s app-upload.ipa
       - name: Extract IPA payload
         shell: bash
         run: |
           set -euo pipefail
-          IPA="app 39.ipa"
-          test -f "$IPA"
           rm -rf extracted .ipa-work
           mkdir -p .ipa-work extracted
-          unzip -q "$IPA" -d .ipa-work
+          unzip -q app-upload.ipa -d .ipa-work
           APP="$(find .ipa-work/Payload -maxdepth 1 -type d -name '*.app' -print -quit)"
           test -n "$APP"
           cp -a "$APP" extracted/
-          # Do not publish signing identities/provisioning data or stale code signatures.
+          # Do not publish provisioning data or stale code signatures.
           find extracted -name embedded.mobileprovision -delete
           find extracted -type d -name _CodeSignature -prune -exec rm -rf {} +
           rm -rf .ipa-work
-          rm -f "$IPA"
+          rm -f app-upload.ipa
           cat > extracted/EXTRACTION-NOTES.md <<'EOF'
           # IPA extraction notes
 
@@ -53,5 +62,5 @@ jobs:
             echo "No extraction changes to commit."
             exit 0
           fi
-          git commit -m "Extract app 39 IPA bundle"
+          git commit -m "Extract uploaded IPA application bundle"
           git push
