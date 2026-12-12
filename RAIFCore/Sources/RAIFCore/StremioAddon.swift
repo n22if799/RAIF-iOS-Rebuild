@@ -44,6 +44,17 @@ public struct StremioAddonManifest: Codable, Equatable, Sendable {
         self.resources = resources; self.types = types; self.idPrefixes = idPrefixes
     }
     public var supportsStreams: Bool { resources.contains { $0.name == "stream" } }
+
+    public func canHandleStream(type: String, id: String) -> Bool {
+        guard supportsStreams else { return false }
+        if let types, !types.isEmpty, !types.contains(type) { return false }
+        if let idPrefixes, !idPrefixes.isEmpty, !idPrefixes.contains(where: { id.hasPrefix($0) }) { return false }
+        return resources.filter { $0.name == "stream" }.contains { resource in
+            if let allowedTypes = resource.types, !allowedTypes.isEmpty, !allowedTypes.contains(type) { return false }
+            if let prefixes = resource.idPrefixes, !prefixes.isEmpty, !prefixes.contains(where: { id.hasPrefix($0) }) { return false }
+            return true
+        }
+    }
 }
 
 public enum FlexibleValue: Codable, Equatable, Sendable {
