@@ -52,6 +52,12 @@ The binary retains enough symbol metadata to identify substantial parts of the a
 ### Player and UI names
 The binary contains names including `PlayerScreen`, `MPVSurface`, `MPVViewController`, `SystemPlayerScreen`, `ExternalPlayerScreen`, `StreamProber`, `PlayerOptionsPanel`, `PlayerChaptersSheet`, `AddonCatalogBrowser`, and `InstalledAddonRow`.
 
+The recovered Swift symbol signatures show:
+- `StreamProber.speed(for:headers:)` and `StreamProber.speeds(for:limit:)`, including concurrent task-group work and a speed cache.
+- `MPVSurface` is a `UIViewControllerRepresentable` wrapper around `MPVViewController`.
+- Player state names include buffering, source switching, auto-retry counters, sleep timer, chapter/episode controls, brightness, zoom, and subtitle position.
+- `PlayerOptionsPanel` exposes audio tracks, subtitle tracks, subtitle appearance, playback speed, audio delay, aspect ratio, external audio, and picture controls.
+
 These names provide a useful map for reconstruction, but not the original SwiftUI or Kotlin source bodies.
 
 ## Recovered source-health and selection interfaces
