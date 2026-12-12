@@ -1,0 +1,54 @@
+name: Extract iOS IPA
+on:
+  push:
+    paths:
+      - "app 39.ipa"
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract IPA payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="app 39.ipa"
+          test -f "$IPA"
+          rm -rf extracted .ipa-work
+          mkdir -p .ipa-work extracted
+          unzip -q "$IPA" -d .ipa-work
+          APP="$(find .ipa-work/Payload -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP"
+          cp -a "$APP" extracted/
+          # Do not publish signing identities/provisioning data or stale code signatures.
+          find extracted -name embedded.mobileprovision -delete
+          find extracted -type d -name _CodeSignature -prune -exec rm -rf {} +
+          rm -rf .ipa-work
+          rm -f "$IPA"
+          cat > extracted/EXTRACTION-NOTES.md <<'EOF'
+          # IPA extraction notes
+
+          This directory is the unpacked application bundle from the supplied IPA.
+          It contains compiled iOS binaries and bundled resources, not the original
+          Swift/Kotlin project sources. Provisioning profiles and code-signature
+          directories were intentionally excluded. Rebuilding or editing the
+          original source requires the matching source repository/archive.
+          EOF
+      - name: Commit extracted app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extraction changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract app 39 IPA bundle"
+          git push
