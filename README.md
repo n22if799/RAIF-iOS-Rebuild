@@ -9,7 +9,7 @@ This repository is the inspection workspace for the uploaded iOS application pac
 - Technical inspection: [`AUDIT-IPA-2026-12-12.md`](AUDIT-IPA-2026-12-12.md).
 - Binary symbol reconstruction: [`BINARY-RECONSTRUCTION-2026-12-12.md`](BINARY-RECONSTRUCTION-2026-12-12.md).
 - The bundled provider compatibility shim's SHA-1 defect was corrected and regression-tested (SHA-1, MD5, SHA-256, basic Cheerio selectors).
-- GitHub Actions run [#48972497253](https://github.com/n22if799/RAIF-iOS-Rebuild/actions/runs/48972497253) passed and produced an unsigned IPA artifact (`raif-extracted-build-unsigned`).
+- GitHub Actions run [#48973139910](https://github.com/n22if799/RAIF-iOS-Rebuild/actions/runs/48973139910) passed and produced an unsigned IPA artifact (`raif-extracted-build-unsigned`).
 - The workflow removes provisioning profiles and code-signature directories from the extracted copy.
 - Token-like path segments in the public extracted add-on list were redacted to avoid publishing potentially private provider credentials. The original IPA/release asset is not modified.
 
