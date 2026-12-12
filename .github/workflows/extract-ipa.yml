@@ -15,7 +15,7 @@ jobs:
       - name: Download IPA release asset
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "${GITHUB_REF_NAME}" --pattern "app 39.ipa" --dir .
+        run: gh release download "${GITHUB_REF_NAME}" --pattern "*.ipa" --dir .
       - name: Extract IPA payload
         shell: bash
         run: |
