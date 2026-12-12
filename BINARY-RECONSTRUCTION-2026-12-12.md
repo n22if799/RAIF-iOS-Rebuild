@@ -62,6 +62,11 @@ These names provide a useful map for reconstruction, but not the original SwiftU
 ## Embedded framework clarification
 The bundle contains 27 framework directories whose Mach-O files are approximately 51 KB each. LLVM inspection found zero-sized `__text` sections and zero symbol-table entries in those framework binaries. The main executable does not list these custom frameworks as dynamic dependencies. Therefore these embedded framework files appear to be stub shells, not the actual media libraries. The actual mpv/FFmpeg/libtorrent code appears in the main executable itself.
 
+## Privacy and transport metadata recovered
+- Bundle identity: `com.cinemax.app`, display name `CINEMAX`, version `1.1.0`, build `339`, minimum iOS `17.0`.
+- `NSAppTransportSecurity.NSAllowsArbitraryLoads` is set to `true`. This broadly relaxes App Transport Security and should be replaced with narrowly scoped exceptions or removed after endpoint compatibility testing.
+- The privacy manifest declares UserDefaults access (reason `CA92.1`) and file timestamp access (reason `C617.1`), with no collected data types and tracking disabled. This is a declaration snapshot, not proof that all SDK/API use is correctly covered.
+
 ## Repair already made
 - Fixed the SHA-1 implementation in `extracted/CINEMAX.app/nuvio-compat.js`; it previously returned an MD5 digest.
 - Added regression tests for SHA-1, MD5, SHA-256, and a basic Cheerio selector case.
