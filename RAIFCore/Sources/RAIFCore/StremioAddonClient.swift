@@ -10,11 +10,28 @@ public struct StremioStreamsResponse: Codable, Equatable, Sendable {
 }
 
 public enum StremioEndpoint {
+    private static let allowedResources: Set<String> = [
+        "catalog", "meta", "stream", "subtitles", "addon_catalog", "player", "library"
+    ]
+
+    private static func isSafePathSegment(_ value: String) -> Bool {
+        guard !value.isEmpty, value != ".", value != ".." else { return false }
+        return value.unicodeScalars.allSatisfy { scalar in
+            !CharacterSet.controlCharacters.contains(scalar)
+                && scalar != "/"
+                && scalar != "\\"
+                && scalar != "?"
+                && scalar != "#"
+                && scalar != "%"
+        }
+    }
+
     public static func resourceURL(manifestURL: URL, resource: String, type: String, id: String) throws -> URL {
         try StremioAddonValidator.validateManifestURL(manifestURL)
-        let allowed = ["catalog", "meta", "stream", "subtitles", "addon_catalog", "player", "library"]
-        guard allowed.contains(resource), !type.isEmpty, !id.isEmpty,
-              !type.contains("/"), !id.contains("/") else { throw AddonRequestError.invalidEndpoint }
+        guard allowedResources.contains(resource),
+              isSafePathSegment(type), isSafePathSegment(id) else {
+            throw AddonRequestError.invalidEndpoint
+        }
         var base = manifestURL
         if base.lastPathComponent.lowercased() == "manifest.json" { base.deleteLastPathComponent() }
         return base.appendingPathComponent(resource)
@@ -38,10 +55,22 @@ public final class StremioAddonClient: @unchecked Sendable {
         let endpoint = try StremioEndpoint.resourceURL(manifestURL: manifestURL, resource: "stream", type: type, id: id)
         var request = URLRequest(url: endpoint, timeoutInterval: timeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await session.data(for: request)
+
+        // Stream the body so a malicious or broken add-on cannot force an unbounded
+        // allocation before the response-size limit is checked.
+        let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw AddonRequestError.nonHTTPResponse }
         guard (200..<300).contains(http.statusCode) else { throw AddonRequestError.httpStatus(http.statusCode) }
-        guard data.count <= maximumResponseBytes else { throw AddonRequestError.responseTooLarge }
+        if let expected = http.expectedContentLength, expected > Int64(maximumResponseBytes) {
+            throw AddonRequestError.responseTooLarge
+        }
+
+        var data = Data()
+        data.reserveCapacity(min(maximumResponseBytes, 64 * 1024))
+        for try await byte in bytes {
+            guard data.count < maximumResponseBytes else { throw AddonRequestError.responseTooLarge }
+            data.append(byte)
+        }
         do {
             let result = try JSONDecoder().decode(StremioStreamsResponse.self, from: data)
             return result.streams
