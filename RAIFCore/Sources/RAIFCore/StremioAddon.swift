@@ -1,0 +1,137 @@
+import Foundation
+
+public struct StremioAddonManifest: Codable, Equatable, Sendable {
+    public struct Resource: Codable, Equatable, Sendable {
+        public var name: String?
+        public var types: [String]?
+        public var idPrefixes: [String]?
+        public init(name: String? = nil, types: [String]? = nil, idPrefixes: [String]? = nil) {
+            self.name = name; self.types = types; self.idPrefixes = idPrefixes
+        }
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let name = try? container.decode(String.self) {
+                self.name = name; self.types = nil; self.idPrefixes = nil
+            } else {
+                let object = try decoder.decode([String: FlexibleValue].self)
+                self.name = object["name"]?.string
+                self.types = object["types"]?.strings
+                self.idPrefixes = object["idPrefixes"]?.strings
+            }
+        }
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encodeIfPresent(name, forKey: .name)
+            try c.encodeIfPresent(types, forKey: .types)
+            try c.encodeIfPresent(idPrefixes, forKey: .idPrefixes)
+        }
+        private enum CodingKeys: String, CodingKey { case name, types, idPrefixes }
+    }
+    public var id: String
+    public var version: String
+    public var name: String
+    public var description: String?
+    public var resources: [Resource]
+    public var types: [String]?
+    public var idPrefixes: [String]?
+    public var catalogs: [[String: FlexibleValue]]?
+    public var behaviorHints: [String: FlexibleValue]?
+    public var config: [String: FlexibleValue]?
+
+    public init(id: String, version: String, name: String, description: String? = nil,
+                resources: [Resource], types: [String]? = nil, idPrefixes: [String]? = nil) {
+        self.id = id; self.version = version; self.name = name; self.description = description
+        self.resources = resources; self.types = types; self.idPrefixes = idPrefixes
+    }
+
+    public var supportsStreams: Bool {
+        resources.contains { $0.name == "stream" || $0.name == nil && ($0.types?.contains("movie") == true || $0.types?.contains("series") == true) }
+    }
+}
+
+public enum FlexibleValue: Codable, Equatable, Sendable {
+    case string(String), strings([String]), bool(Bool), number(Double), object([String: FlexibleValue]), array([FlexibleValue]), null
+    public var string: String? { if case .string(let v) = self { return v }; return nil }
+    public var strings: [String]? {
+        if case .strings(let v) = self { return v }
+        if case .array(let v) = self { return v.compactMap(\.string) }
+        return nil
+    }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? c.decode(Double.self) { self = .number(v) }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode([String: FlexibleValue].self) { self = .object(v) }
+        else if let v = try? c.decode([FlexibleValue].self) {
+            let strings = v.compactMap(\.string)
+            self = strings.count == v.count ? .strings(strings) : .array(v)
+        } else { throw DecodingError.dataCorruptedError(in: c, debugDescription: "Unsupported JSON value") }
+    }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .string(let v): try c.encode(v)
+        case .strings(let v): try c.encode(v)
+        case .bool(let v): try c.encode(v)
+        case .number(let v): try c.encode(v)
+        case .object(let v): try c.encode(v)
+        case .array(let v): try c.encode(v)
+        case .null: try c.encodeNil()
+        }
+    }
+}
+
+public enum AddonValidationError: Error, Equatable {
+    case invalidURL, insecureTransport, invalidManifest(String), noStreamResource
+}
+
+public enum StremioAddonValidator {
+    public static func validateManifestURL(_ url: URL) throws {
+        guard let scheme = url.scheme?.lowercased(), scheme == "https" else {
+            if url.scheme?.lowercased() == "http", ["localhost", "127.0.0.1", "::1"].contains(url.host?.lowercased() ?? "") { return }
+            throw AddonValidationError.insecureTransport
+        }
+        guard url.host != nil, url.user == nil, url.password == nil else { throw AddonValidationError.invalidURL }
+    }
+
+    public static func decodeManifest(_ data: Data, requireStreams: Bool = false) throws -> StremioAddonManifest {
+        let manifest: StremioAddonManifest
+        do { manifest = try JSONDecoder().decode(StremioAddonManifest.self, from: data) }
+        catch { throw AddonValidationError.invalidManifest(String(describing: error)) }
+        guard !manifest.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !manifest.version.isEmpty, !manifest.name.isEmpty, !manifest.resources.isEmpty else {
+            throw AddonValidationError.invalidManifest("Missing required id, version, name, or resources")
+        }
+        if requireStreams && !manifest.supportsStreams { throw AddonValidationError.noStreamResource }
+        return manifest
+    }
+}
+
+public enum StremioStreamLink: Equatable, Sendable {
+    case direct(URL)
+    case magnet(infoHash: String, displayName: String?)
+    case unsupported(String)
+    public static func parse(_ raw: String, name: String? = nil) -> Self {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let components = URLComponents(string: value), let scheme = components.scheme?.lowercased() else {
+            return .unsupported("Malformed link")
+        }
+        if scheme == "https" || scheme == "http", let url = URL(string: value), url.host != nil {
+            return .direct(url)
+        }
+        if scheme == "magnet" {
+            let hash = components.queryItems?.first(where: { $0.name.lowercased() == "xt" })?.value
+            let prefix = "urn:btih:"
+            if let hash, hash.lowercased().hasPrefix(prefix) {
+                let token = String(hash.dropFirst(prefix.count))
+                let validHex = token.count == 40 && token.allSatisfy(\.isHexDigit)
+                let validBase32 = token.count == 32 && token.uppercased().allSatisfy { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains($0) }
+                if validHex || validBase32 { return .magnet(infoHash: token, displayName: name) }
+            }
+            return .unsupported("Magnet link has no valid BitTorrent info hash")
+        }
+        return .unsupported("Unsupported URL scheme")
+    }
+}
