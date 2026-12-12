@@ -27,7 +27,22 @@ final class SourceMatcherTests: XCTestCase {
         let large = StreamCandidate(id: "2", title: "Large", sourceName: "B", kind: .torrent, fileSizeBytes: 3_000_000_000)
         XCTAssertTrue(SourceMatcher.rank([unknown, large], for: p).isEmpty)
     }
-    func testPreferencesStoreSupportsDefaultsAndPerTitleOverride() throws {\n        let suite = "raif-tests-" + UUID().uuidString\n        let defaults = UserDefaults(suiteName: suite)!\n        defer { defaults.removePersistentDomain(forName: suite) }\n        let store = SourcePreferencesStore(defaults: defaults, namespace: suite)\n        let global = SourcePreferences(minimumQuality: .p720, preferredAudioLanguage: "ar")\n        let local = SourcePreferences(minimumQuality: .p1080, preferredAudioLanguage: "en")\n        try store.saveDefaults(global)\n        try store.saveOverride(local, for: "tt123")\n        XCTAssertEqual(store.preferences().minimumQuality, .p720)\n        XCTAssertEqual(store.preferences(for: "tt123").minimumQuality, .p1080)\n        store.removeOverride(for: "tt123")\n        XCTAssertEqual(store.preferences(for: "tt123").minimumQuality, .p720)\n    }\n\n    func testMinimumSeedsIsEnforced() {
+    func testPreferencesStoreSupportsDefaultsAndPerTitleOverride() throws {
+        let suite = "raif-tests-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SourcePreferencesStore(defaults: defaults, namespace: suite)
+        let global = SourcePreferences(minimumQuality: .p720, preferredAudioLanguage: "ar")
+        let local = SourcePreferences(minimumQuality: .p1080, preferredAudioLanguage: "en")
+        try store.saveDefaults(global)
+        try store.saveOverride(local, for: "tt123")
+        XCTAssertEqual(store.preferences().minimumQuality, .p720)
+        XCTAssertEqual(store.preferences(for: "tt123").minimumQuality, .p1080)
+        store.removeOverride(for: "tt123")
+        XCTAssertEqual(store.preferences(for: "tt123").minimumQuality, .p720)
+    }
+
+    func testMinimumSeedsIsEnforced() {
         let p = SourcePreferences(minimumSeeds: 10)
         let low = StreamCandidate(id: "1", title: "Low", sourceName: "A", kind: .torrent, seeds: 2)
         let good = StreamCandidate(id: "2", title: "Good", sourceName: "B", kind: .torrent, seeds: 20)
