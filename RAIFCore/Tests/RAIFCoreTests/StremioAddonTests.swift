@@ -19,6 +19,21 @@ final class StremioAddonTests: XCTestCase {
     func testRejectsCredentialBearingManifestURL() {
         XCTAssertThrowsError(try StremioAddonValidator.validateManifestURL(URL(string: "https://user:pass@example.com/manifest.json")!))
     }
+    func testCatalogResourceWithMovieTypesIsNotMisidentifiedAsStream() {
+        let json = #"{"id":"org.example","version":"1","name":"Catalog","resources":[{"name":"catalog","types":["movie"]}]}"#
+        XCTAssertThrowsError(try StremioAddonValidator.decodeManifest(Data(json.utf8), requireStreams: true))
+    }
+    func testDecodesStreamDescriptorWithInfoHash() throws {
+        let json = #"{"name":"Torrent","title":"1080p","infoHash":"0123456789012345678901234567890123456789","fileIdx":2}"#
+        let stream = try JSONDecoder().decode(StremioStreamDescriptor.self, from: Data(json.utf8))
+        XCTAssertEqual(stream.fileIdx, 2)
+        XCTAssertEqual(stream.playableLink, .magnet(infoHash: "0123456789012345678901234567890123456789", displayName: "1080p"))
+    }
+    func testRejectsInvalidInfoHash() throws {
+        let json = #"{"infoHash":"not-a-hash"}"#
+        let stream = try JSONDecoder().decode(StremioStreamDescriptor.self, from: Data(json.utf8))
+        XCTAssertNil(stream.playableLink)
+    }
     func testParsesDirectAndMagnetLinks() {
         XCTAssertEqual(StremioStreamLink.parse("https://cdn.example/video.m3u8"), .direct(URL(string: "https://cdn.example/video.m3u8")!))
         XCTAssertEqual(StremioStreamLink.parse("magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=Movie"), .magnet(infoHash: "0123456789012345678901234567890123456789", displayName: nil))
