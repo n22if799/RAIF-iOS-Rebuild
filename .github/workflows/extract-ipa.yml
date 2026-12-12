@@ -12,6 +12,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Download IPA release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${GITHUB_REF_NAME}" --pattern "app 39.ipa" --dir .
       - name: Extract IPA payload
         shell: bash
         run: |
