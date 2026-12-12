@@ -85,7 +85,7 @@ public enum SourceMatcher {
             if let cap = preferences.maximumFileSizeBytes {
                 guard let size = candidate.fileSizeBytes, size <= cap else { return nil }
             }
-            if let minimum = preferences.minimumSeeds {
+            if let minimum = preferences.minimumSeeds, candidate.kind == .torrent {
                 guard let seeds = candidate.seeds, seeds >= minimum else { return nil }
             }
             if preferences.audioPolicy == .required, let language = preferences.preferredAudioLanguage,
@@ -107,6 +107,10 @@ public enum SourceMatcher {
                 if preferences.preferFastest { score += min(40, speed / 1_000_000) }
                 reasons.append("السرعة مقاسة")
             } else { reasons.append("السرعة لم تُقَس بعد") }
+            if let latency = candidate.latencyMilliseconds, latency >= 0 {
+                if preferences.preferFastest { score += max(0, 30 - latency / 50) }
+                reasons.append("زمن الاستجابة: \\(latency)ms")
+            }
             if let seeds = candidate.seeds, candidate.kind == .torrent {
                 score += min(20, seeds / 10); reasons.append("عدد الموزعين: \(seeds)")
             }
