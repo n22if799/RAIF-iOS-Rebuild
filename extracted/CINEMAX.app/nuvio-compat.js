@@ -203,6 +203,56 @@
     return digest;
   }
 
+  // SHA-1 (FIPS 180-4). Kept synchronous for JavaScriptCore provider compatibility.
+  function sha1Bytes(message) {
+    var data = toBytes(message);
+    var bitLength = data.length * 8;
+    data.push(0x80);
+    while (data.length % 64 !== 56) data.push(0);
+    var high = Math.floor(bitLength / 4294967296);
+    var low = bitLength >>> 0;
+    data.push((high >>> 24) & 0xff, (high >>> 16) & 0xff, (high >>> 8) & 0xff, high & 0xff);
+    data.push((low >>> 24) & 0xff, (low >>> 16) & 0xff, (low >>> 8) & 0xff, low & 0xff);
+
+    var h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe;
+    var h3 = 0x10325476, h4 = 0xc3d2e1f0;
+    for (var offset = 0; offset < data.length; offset += 64) {
+      var w = [];
+      for (var i = 0; i < 16; i++) {
+        var at = offset + i * 4;
+        w[i] = ((data[at] << 24) | (data[at + 1] << 16) |
+          (data[at + 2] << 8) | data[at + 3]) | 0;
+      }
+      for (var t = 16; t < 80; t++) {
+        var x = w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16];
+        w[t] = ((x << 1) | (x >>> 31)) | 0;
+      }
+      var a = h0, b = h1, c = h2, d = h3, e = h4;
+      for (var round = 0; round < 80; round++) {
+        var f, k;
+        if (round < 20) {
+          f = (b & c) | (~b & d); k = 0x5a827999;
+        } else if (round < 40) {
+          f = b ^ c ^ d; k = 0x6ed9eba1;
+        } else if (round < 60) {
+          f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc;
+        } else {
+          f = b ^ c ^ d; k = 0xca62c1d6;
+        }
+        var temp = ((((a << 5) | (a >>> 27)) + f + e + k + w[round]) | 0);
+        e = d; d = c; c = ((b << 30) | (b >>> 2)) | 0; b = a; a = temp;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0;
+      h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+    }
+    var digest = [];
+    [h0, h1, h2, h3, h4].forEach(function (word) {
+      digest.push((word >>> 24) & 0xff, (word >>> 16) & 0xff,
+        (word >>> 8) & 0xff, word & 0xff);
+    });
+    return digest;
+  }
+
   function rotr(value, count) {
     return ((value >>> count) | (value << (32 - count))) | 0;
   }
@@ -237,7 +287,7 @@
     enc: enc,
     MD5: function (value) { return wordArray(md5Bytes(value)); },
     SHA256: function (value) { return wordArray(sha256Bytes(value)); },
-    SHA1: function (value) { return wordArray(md5Bytes(value)); },
+    SHA1: function (value) { return wordArray(sha1Bytes(value)); },
     lib: { WordArray: { create: function () { return wordArray([]); } } }
   };
 
