@@ -61,7 +61,8 @@ public final class StremioAddonClient: @unchecked Sendable {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw AddonRequestError.nonHTTPResponse }
         guard (200..<300).contains(http.statusCode) else { throw AddonRequestError.httpStatus(http.statusCode) }
-        if let expected = http.expectedContentLength, expected > Int64(maximumResponseBytes) {
+        let expected = http.expectedContentLength
+        if expected >= 0 && expected > Int64(maximumResponseBytes) {
             throw AddonRequestError.responseTooLarge
         }
 
