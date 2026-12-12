@@ -1,11 +1,11 @@
 {
-    "exported_at": null,
-    "sources": [
-        {"type": "addon", "name": "PencariMovie", "url": "https://stream.pencarimovie.com/66ff097863dedb7ccd8401d5ffe616f3/manifest.json", "enabled": true, "order": 0},
-        {"type": "addon", "name": "PlavioHD", "url": "https://hd.plavio.site/u/w6y5YbrH9fnV25qbziG8Vw/manifest.json", "enabled": true, "order": 1},
-        {"type": "addon", "name": "Torrentio", "url": "https://torrentio.strem.fun/manifest.json", "enabled": true, "order": 2},
-        {"type": "addon", "name": "TorrentsDB", "url": "https://torrentsdb.com/eyJsYW5ndWFnZSI6WyJhcmFiaWMiXX0=/manifest.json", "enabled": true, "order": 3},
-        {"type": "addon", "name": "Yukistreams", "url": "https://stremio.yukistreams.xyz/p.YAWNo7KXUmEgwsxB/manifest.json", "enabled": true, "order": 4},
-        {"type": "addon", "name": "Muvibox", "url": "https://muvibox.znzcloud.my.id/manifest.json", "enabled": true, "order": 5}
-    ]
+  "exported_at": null,
+  "sources": [
+    {"type":"addon","name":"PencariMovie","url":"https://stream.pencarimovie.com/[REDACTED]/manifest.json","enabled":false,"order":0},
+    {"type":"addon","name":"PlavioHD","url":"https://hd.plavio.site/u/[REDACTED]/manifest.json","enabled":false,"order":1},
+    {"type":"addon","name":"Torrentio","url":"https://torrentio.strem.fun/manifest.json","enabled":true,"order":2},
+    {"type":"addon","name":"TorrentsDB","url":"https://torrentsdb.com/[REDACTED]/manifest.json","enabled":false,"order":3},
+    {"type":"addon","name":"Yukistreams","url":"https://stremio.yukistreams.xyz/p.[REDACTED]/manifest.json","enabled":false,"order":4},
+    {"type":"addon","name":"Muvibox","url":"https://muvibox.znzcloud.my.id/manifest.json","enabled":true,"order":5}
+  ]
 }
