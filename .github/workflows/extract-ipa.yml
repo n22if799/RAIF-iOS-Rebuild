@@ -1,8 +1,7 @@
 name: Extract iOS IPA
 on:
-  push:
-    paths:
-      - "app 39.ipa"
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
