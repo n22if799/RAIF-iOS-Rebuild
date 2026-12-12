@@ -42,10 +42,18 @@ final class SourceMatcherTests: XCTestCase {
         XCTAssertEqual(store.preferences(for: "tt123").minimumQuality, .p720)
     }
 
-    func testMinimumSeedsIsEnforced() {
+    func testMinimumSeedsIsEnforcedOnlyForTorrentSources() {
         let p = SourcePreferences(minimumSeeds: 10)
         let low = StreamCandidate(id: "1", title: "Low", sourceName: "A", kind: .torrent, seeds: 2)
         let good = StreamCandidate(id: "2", title: "Good", sourceName: "B", kind: .torrent, seeds: 20)
-        XCTAssertEqual(SourceMatcher.rank([low, good], for: p).map(\.candidate.id), ["2"])
+        let direct = StreamCandidate(id: "3", title: "Direct", sourceName: "C", kind: .direct)
+        XCTAssertEqual(Set(SourceMatcher.rank([low, good, direct], for: p).map(\.candidate.id)), Set(["2", "3"]))
+    }
+
+    func testLowerLatencyImprovesFastestSourceRanking() {
+        let p = SourcePreferences(preferFastest: true)
+        let slow = StreamCandidate(id: "slow", title: "Slow", sourceName: "A", kind: .direct, latencyMilliseconds: 900)
+        let fast = StreamCandidate(id: "fast", title: "Fast", sourceName: "B", kind: .direct, latencyMilliseconds: 50)
+        XCTAssertEqual(SourceMatcher.rank([slow, fast], for: p).first?.candidate.id, "fast")
     }
 }
