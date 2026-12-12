@@ -125,3 +125,49 @@ public enum SourceMatcher {
         }
     }
 }
+
+
+/// Persists global defaults and per-title overrides separately.
+public final class SourcePreferencesStore: @unchecked Sendable {
+    private let defaults: UserDefaults
+    private let defaultsKey: String
+    private let overridesKey: String
+    private let lock = NSLock()
+
+    public init(defaults: UserDefaults = .standard, namespace: String = "raif.source-preferences") {
+        self.defaults = defaults
+        self.defaultsKey = namespace + ".defaults"
+        self.overridesKey = namespace + ".overrides"
+    }
+
+    public func preferences(for contentID: String? = nil) -> SourcePreferences {
+        lock.lock(); defer { lock.unlock() }
+        if let contentID, let data = defaults.dictionary(forKey: overridesKey)?[contentID] as? Data,
+           let value = try? JSONDecoder().decode(SourcePreferences.self, from: data) { return value }
+        if let data = defaults.data(forKey: defaultsKey),
+           let value = try? JSONDecoder().decode(SourcePreferences.self, from: data) { return value }
+        return SourcePreferences()
+    }
+
+    public func saveDefaults(_ preferences: SourcePreferences) throws {
+        let data = try JSONEncoder().encode(preferences)
+        lock.lock(); defer { lock.unlock() }
+        defaults.set(data, forKey: defaultsKey)
+    }
+
+    public func saveOverride(_ preferences: SourcePreferences, for contentID: String) throws {
+        guard !contentID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let data = try JSONEncoder().encode(preferences)
+        lock.lock(); defer { lock.unlock() }
+        var values = defaults.dictionary(forKey: overridesKey) ?? [:]
+        values[contentID] = data
+        defaults.set(values, forKey: overridesKey)
+    }
+
+    public func removeOverride(for contentID: String) {
+        lock.lock(); defer { lock.unlock() }
+        var values = defaults.dictionary(forKey: overridesKey) ?? [:]
+        values.removeValue(forKey: contentID)
+        defaults.set(values, forKey: overridesKey)
+    }
+}
