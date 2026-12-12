@@ -1,20 +1,24 @@
-name: Analyze extracted iOS app
+name: Analyze and package extracted iOS app
 on:
   workflow_dispatch:
   push:
     paths:
-      - "tools/analyze_ipa.py"
+      - "tools/**"
       - "extracted/CINEMAX.app/**"
       - ".github/workflows/analyze-extracted-ipa.yml"
 jobs:
-  analyze:
+  verify-and-package:
     runs-on: macos-14
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - name: Verify extracted bundle
         run: test -d extracted/CINEMAX.app && test -f extracted/CINEMAX.app/CINEMAX
+      - name: Run provider compatibility regression tests
+        run: node tools/nuvio-compat.test.js
       - name: Run static analysis
         run: python3 tools/analyze_ipa.py
       - name: Inspect asset catalog metadata
@@ -23,9 +27,25 @@ jobs:
           if [ -f extracted/CINEMAX.app/Assets.car ] && xcrun --find assetutil >/dev/null 2>&1; then
             xcrun --sdk iphoneos assetutil --info extracted/CINEMAX.app/Assets.car > analysis-output/asset-catalog.json || true
           fi
-      - name: Upload analysis
+      - name: Package unsigned IPA from extracted app
+        shell: bash
+        run: |
+          mkdir -p package/Payload
+          ditto extracted/CINEMAX.app package/Payload/CINEMAX.app
+          rm -rf package/Payload/CINEMAX.app/_CodeSignature
+          rm -f package/Payload/CINEMAX.app/embedded.mobileprovision
+          cd package
+          /usr/bin/zip -qry RAIF-unsigned.ipa Payload
+          shasum -a 256 RAIF-unsigned.ipa > RAIF-unsigned.ipa.sha256
+          cd ..
+          cp package/RAIF-unsigned.ipa analysis-output/
+          cp package/RAIF-unsigned.ipa.sha256 analysis-output/
+      - name: Upload analysis and unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: raif-ipa-static-analysis
-          path: analysis-output/
+          name: raif-extracted-build-unsigned
+          path: |
+            analysis-output/
+            package/RAIF-unsigned.ipa
+            package/RAIF-unsigned.ipa.sha256
           if-no-files-found: error
