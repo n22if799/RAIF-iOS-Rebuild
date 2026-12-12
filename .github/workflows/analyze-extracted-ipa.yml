@@ -1,0 +1,26 @@
+name: Analyze extracted iOS app
+on:
+  workflow_dispatch:
+jobs:
+  analyze:
+    runs-on: macos-14
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify extracted bundle
+        run: test -d extracted/CINEMAX.app && test -f extracted/CINEMAX.app/CINEMAX
+      - name: Run static analysis
+        run: python3 tools/analyze_ipa.py
+      - name: Inspect asset catalog metadata
+        shell: bash
+        run: |
+          if [ -f extracted/CINEMAX.app/Assets.car ] && xcrun --find assetutil >/dev/null 2>&1; then
+            xcrun --sdk iphoneos assetutil --info extracted/CINEMAX.app/Assets.car > analysis-output/asset-catalog.json || true
+          fi
+      - name: Upload analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: raif-ipa-static-analysis
+          path: analysis-output/
+          if-no-files-found: error
