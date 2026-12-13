@@ -110,6 +110,7 @@ final class StremioSourceServiceTests: XCTestCase {
             func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor] { [] }
             func fetchSubtitles(manifestURL: URL, type: String, id: String) async throws -> [StremioSubtitleDescriptor] {
                 [
+                    StremioSubtitleDescriptor(id: "en-1", url: "https://subs.example/en.vtt", lang: "eng"),
                     StremioSubtitleDescriptor(id: "ar-1", url: "https://subs.example/ar.vtt", lang: "ara"),
                     StremioSubtitleDescriptor(id: "bad", url: "https://user:pass@subs.example/bad.vtt", lang: "eng")
                 ]
@@ -120,14 +121,17 @@ final class StremioSourceServiceTests: XCTestCase {
         let suite = "raif-subtitle-service-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
+        let preferencesStore = SourcePreferencesStore(defaults: defaults, namespace: suite)
+        try preferencesStore.saveDefaults(SourcePreferences(preferredSubtitleLanguage: "ar"))
         let service = StremioSourceService(client: SubtitleFetcher(manifest: manifest),
-                                           preferencesStore: SourcePreferencesStore(defaults: defaults, namespace: suite))
+                                           preferencesStore: preferencesStore)
         let result = await service.discoverSubtitles(type: "movie", id: "tt123", from: [
             StremioAddonInstall(manifestURL: URL(string: "https://addon.example/manifest.json")!)
         ])
         XCTAssertTrue(result.failures.isEmpty)
-        XCTAssertEqual(result.subtitles.count, 1)
+        XCTAssertEqual(result.subtitles.count, 2)
         XCTAssertEqual(result.subtitles.first?.subtitle.lang, "ara")
+        XCTAssertEqual(result.subtitles.first?.subtitle.id, "ar-1")
         XCTAssertEqual(result.subtitles.first?.subtitle.downloadURL?.absoluteString, "https://subs.example/ar.vtt")
     }
 
