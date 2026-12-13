@@ -14,9 +14,11 @@ import nuvio.composeapp.generated.resources.theme_rose_gold
 import nuvio.composeapp.generated.resources.theme_arctic_blue
 import nuvio.composeapp.generated.resources.theme_graphite
 import nuvio.composeapp.generated.resources.theme_custom
+import nuvio.composeapp.generated.resources.theme_raif
 import org.jetbrains.compose.resources.StringResource
 
 enum class AppTheme {
+    RAIF,
     GOLD,
     JADE,
     ROSE_GOLD,
@@ -34,6 +36,7 @@ enum class AppTheme {
 
 val AppTheme.labelRes: StringResource
     get() = when (this) {
+        AppTheme.RAIF -> Res.string.theme_raif
         AppTheme.GOLD -> Res.string.theme_gold
         AppTheme.JADE -> Res.string.theme_jade
         AppTheme.ROSE_GOLD -> Res.string.theme_rose_gold
