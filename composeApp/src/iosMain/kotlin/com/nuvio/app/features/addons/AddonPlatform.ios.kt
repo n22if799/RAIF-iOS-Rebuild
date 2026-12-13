@@ -1,6 +1,9 @@
 package com.nuvio.app.features.addons
 
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.core.network.API_RESPONSE_MAX_BYTES
+import com.nuvio.app.core.network.readBoundedResponseBody
+import com.nuvio.app.core.network.readBoundedResponseBytes
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.darwin.Darwin
@@ -13,12 +16,12 @@ import io.ktor.client.request.post
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.network_empty_response_body
 import nuvio.composeapp.generated.resources.network_request_failed_http
@@ -94,12 +97,16 @@ actual suspend fun httpGetText(url: String): String =
             accept(ContentType.Application.Json)
         }
         .let { response ->
-            val payload = response.bodyAsText()
+            val payload = readBoundedResponseBody(
+                channel = response.bodyAsChannel(),
+                contentLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull(),
+                maxBytes = API_RESPONSE_MAX_BYTES,
+            )
             if (!response.status.isSuccess()) {
-                error(runBlocking { getString(Res.string.network_request_failed_http, response.status.value) })
+                error(getString(Res.string.network_request_failed_http, response.status.value))
             }
             if (payload.isBlank()) {
-                throw IllegalStateException(runBlocking { getString(Res.string.network_empty_response_body) })
+                throw IllegalStateException(getString(Res.string.network_empty_response_body))
             }
             payload
         }
@@ -190,7 +197,11 @@ actual suspend fun httpRequestRaw(
             }
         }
         .let { response ->
-            val receivedBytes = response.body<ByteArray>()
+            val receivedBytes = readBoundedResponseBytes(
+                channel = response.bodyAsChannel(),
+                contentLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull(),
+                maxBytes = maxResponseBodyBytes.coerceAtLeast(0),
+            )
             val limitedBytes = receivedBytes.copyOf(minOf(receivedBytes.size, maxResponseBodyBytes.coerceAtLeast(0)))
             val decoded = limitedBytes.decodeToString()
             RawHttpResponse(
