@@ -1,5 +1,9 @@
 name: RAIF Core and Compatibility Tests
 
+concurrency:
+  group: raif-core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [feature/viewer-source-preferences]
