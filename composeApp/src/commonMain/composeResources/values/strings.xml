@@ -2655,4 +2655,8 @@
     </plurals>
     <string name="player_android_libmpv_output_gpu_next_desc">Modern libmpv renderer with higher quality processing.</string>
     <string name="player_android_libmpv_output_gpu_desc">Compatibility renderer for devices that have issues with GPU next.</string>
+    <string name="deeplink_addon_install_title">Install this add-on?</string>
+    <string name="deeplink_addon_install_message">This link will add an external Stremio add-on. Only install add-ons from sources you trust.</string>
+    <string name="deeplink_addon_install_confirm">Install add-on</string>
+    <string name="deeplink_addon_install_cancel">Not now</string>
 </resources>
