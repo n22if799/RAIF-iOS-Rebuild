@@ -12,15 +12,19 @@ internal fun buildAddonResourceUrl(
     id: String,
     extraPathSegment: String? = null,
 ): String {
+    // Encode every dynamic component as exactly one path segment.
+    val encodedResource = resource.encodeAddonPathSegment()
+    val encodedType = type.encodeAddonPathSegment()
     val encodedId = id.encodeAddonPathSegment()
+    val encodedExtra = extraPathSegment?.takeIf { it.isNotEmpty() }?.encodeAddonPathSegment()
     val baseUrl = addonTransportBaseUrl(manifestUrl)
     val query = manifestUrl.substringAfter("?", "").let { query ->
         if (query.isBlank()) "" else "?$query"
     }
     val resourceUrl = if (extraPathSegment.isNullOrEmpty()) {
-        "$baseUrl/$resource/$type/$encodedId.json"
+        "$baseUrl/$encodedResource/$encodedType/$encodedId.json"
     } else {
-        "$baseUrl/$resource/$type/$encodedId/$extraPathSegment.json"
+        "$baseUrl/$encodedResource/$encodedType/$encodedId/$encodedExtra.json"
     }
     return resourceUrl + query
 }
@@ -32,13 +36,14 @@ internal fun String.encodeAddonPathSegment(): String =
             val value = byte.toInt() and 0xFF
             val char = value.toChar()
             if (
-                char in 'a'..'z' ||
+                this != "." && this != ".." &&
+                (char in 'a'..'z' ||
                 char in 'A'..'Z' ||
                 char in '0'..'9' ||
                 char == '-' ||
                 char == '_' ||
                 char == '.' ||
-                char == '~'
+                char == '~')
             ) {
                 append(char)
             } else {
