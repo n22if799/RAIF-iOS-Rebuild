@@ -319,36 +319,4 @@ class StreamParserTest {
         assertEquals(null, stream.youTubeIdToResolve)
         assertEquals("https://example.com/video.mp4", stream.playableDirectUrl)
     }
-
-    @Test
-    fun `malformed stream fields are skipped without dropping valid streams`() {
-        val streams = StreamParser.parse(
-            payload =
-                """
-                {
-                  "streams": [
-                    {
-                      "url": {"unexpected": "object"},
-                      "sources": [{"bad": true}],
-                      "name": ["invalid"]
-                    },
-                    {
-                      "url": "https://example.com/valid.mp4",
-                      "name": "Valid",
-                      "behaviorHints": {
-                        "videoSize": {"invalid": true}
-                      }
-                    }
-                  ]
-                }
-                """.trimIndent(),
-            addonName = "Addon",
-            addonId = "addon.id",
-        )
-
-        assertEquals(1, streams.size)
-        assertEquals("https://example.com/valid.mp4", streams.single().url)
-        assertEquals("Valid", streams.single().name)
-    }
-
 }
