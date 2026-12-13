@@ -18,6 +18,20 @@ data class ThemeColorPalette(
 
 object ThemeColors {
 
+    val Raif = ThemeColorPalette(
+        secondary = Color(0xFF20D6C2),
+        secondaryVariant = Color(0xFF0D9488),
+        accentGradient = listOf(Color(0xFF22D3EE), Color(0xFF14B8A6), Color(0xFF3B82F6)),
+        nativeAccentHex = "#20D6C2",
+        onSecondary = Color(0xFF041116),
+        onSecondaryVariant = Color(0xFF041116),
+        focusRing = Color(0xFF5EEAD4),
+        focusBackground = Color(0xFF0D3B40),
+        background = Color(0xFF070D12),
+        backgroundElevated = Color(0xFF0F1A24),
+        backgroundCard = Color(0xFF14232E),
+    )
+
     val Gold = ThemeColorPalette(
         secondary = Color(0xFFE8A91C),
         secondaryVariant = Color(0xFF9A6200),
@@ -177,6 +191,7 @@ object ThemeColors {
         theme: AppTheme,
         customColors: CustomThemeColors = CustomThemeColors.Default,
     ): ThemeColorPalette = when (theme) {
+        AppTheme.RAIF -> Raif
         AppTheme.CUSTOM -> customColors.toColorPalette()
         AppTheme.GOLD -> Gold
         AppTheme.JADE -> Jade

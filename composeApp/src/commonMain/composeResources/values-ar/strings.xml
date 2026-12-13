@@ -2530,4 +2530,5 @@
     <string name="deeplink_addon_install_message">سيضيف هذا الرابط إضافة خارجية متوافقة مع Stremio. ثبّت الإضافات من مصادر تثق بها فقط.</string>
     <string name="deeplink_addon_install_confirm">تثبيت الإضافة</string>
     <string name="deeplink_addon_install_cancel">ليس الآن</string>
+    <string name="theme_raif">رايف</string>
 </resources>

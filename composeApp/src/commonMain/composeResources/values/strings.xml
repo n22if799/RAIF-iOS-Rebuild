@@ -2659,4 +2659,5 @@
     <string name="deeplink_addon_install_message">This link will add an external Stremio add-on. Only install add-ons from sources you trust.</string>
     <string name="deeplink_addon_install_confirm">Install add-on</string>
     <string name="deeplink_addon_install_cancel">Not now</string>
+    <string name="theme_raif">RAIF</string>
 </resources>
