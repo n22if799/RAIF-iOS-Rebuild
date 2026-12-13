@@ -88,27 +88,34 @@ object StreamParser {
             ?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
 
     private fun JsonObject.string(name: String): String? =
-        this[name]?.jsonPrimitive?.contentOrNull
+        (this[name] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
 
     private fun JsonObject.int(name: String): Int? =
-        this[name]?.jsonPrimitive?.let { primitive ->
+        (this[name] as? JsonPrimitive)?.let { primitive ->
             primitive.intOrNull ?: primitive.contentOrNull?.toIntOrNull()
         }
 
     private fun JsonObject.long(name: String): Long? =
-        this[name]?.jsonPrimitive?.let { primitive ->
+        (this[name] as? JsonPrimitive)?.let { primitive ->
             primitive.longOrNull ?: primitive.contentOrNull?.toLongOrNull()
         }
 
     private fun JsonObject.boolean(name: String): Boolean? =
-        this[name]?.jsonPrimitive?.booleanOrNull
+        (this[name] as? JsonPrimitive)?.booleanOrNull
 
     private fun JsonObject.objectValue(name: String): JsonObject? =
         this[name] as? JsonObject
 
     private fun JsonObject.stringList(name: String): List<String> =
         (this[name] as? JsonArray)
-            ?.mapNotNull { it.jsonPrimitive.contentOrNull?.takeIf(String::isNotBlank) }
+            ?.mapNotNull { element ->
+                (element as? JsonPrimitive)
+                    ?.takeIf { it.isString }
+                    ?.contentOrNull
+                    ?.takeIf(String::isNotBlank)
+            }
             .orEmpty()
 
     private fun JsonObject.intList(name: String): List<Int> =
@@ -118,7 +125,7 @@ object StreamParser {
 
     private fun JsonObject.stringMap(): Map<String, String> =
         entries.mapNotNull { (key, value) ->
-            (value as? JsonPrimitive)?.contentOrNull
+            (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
                 ?.takeIf { it.isNotBlank() }
                 ?.let { key to it }
         }.toMap()
