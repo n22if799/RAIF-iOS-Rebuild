@@ -27,10 +27,10 @@ public struct StremioSourceDiscoveryResult: Equatable, Sendable {
 /// Coordinates manifest validation, stream retrieval, playable-link parsing and
 /// preference-based ranking. The app's player must still consume the selected link.
 public final class StremioSourceService: @unchecked Sendable {
-    private let client: StremioAddonClient
+    private let client: any StremioAddonFetching
     private let preferencesStore: SourcePreferencesStore
 
-    public init(client: StremioAddonClient = StremioAddonClient(),
+    public init(client: any StremioAddonFetching = StremioAddonClient(),
                 preferencesStore: SourcePreferencesStore = SourcePreferencesStore()) {
         self.client = client
         self.preferencesStore = preferencesStore
