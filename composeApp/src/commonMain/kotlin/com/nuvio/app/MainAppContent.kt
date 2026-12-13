@@ -698,6 +698,7 @@ internal fun MainAppContent(
             SyncManager.stopPeriodicNuvioSyncPull()
         }
     }
+    var pendingAddonInstallUrl by remember { mutableStateOf<String?>(null) }
     var resumePromptItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var lastExternalPlayerLaunch by remember { mutableStateOf<PlayerLaunch?>(null) }
     val activePlaybackProfileId = activeProfileIndex ?: ProfileRepository.activeProfileId
@@ -768,23 +769,9 @@ internal fun MainAppContent(
                         navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) {
                             launchSingleTop = true
                         }
-                        NuvioToastController.show(getString(Res.string.addons_modal_checking_title))
-                        AddonRepository.initialize()
-                        when (val result = AddonRepository.addAddon(deepLink.manifestUrl)) {
-                            is AddAddonResult.Success -> {
-                                NuvioToastController.show(
-                                    getString(Res.string.addons_modal_success_message, result.manifest.name),
-                                )
-                            }
-
-                            is AddAddonResult.TrackingConsentRequired -> {
-                                AddonRepository.requestTrackingConsent(result.manifest)
-                            }
-
-                            is AddAddonResult.Error -> {
-                                NuvioToastController.show(result.message)
-                            }
-                        }
+                        // External add-on links must never install silently. Ask first,
+                        // then validate/fetch the manifest only after explicit confirmation.
+                        pendingAddonInstallUrl = deepLink.manifestUrl
                         AppDeepLinkRepository.markConsumed(deepLink)
                     }
 
@@ -2101,6 +2088,31 @@ internal fun MainAppContent(
             TrackingMembershipRemovalConfirmationHost(
                 pending = pendingTrackingRemoval,
                 onPendingChange = { pendingTrackingRemoval = it },
+            )
+
+            NuvioStatusModal(
+                title = stringResource(Res.string.deeplink_addon_install_title),
+                message = stringResource(Res.string.deeplink_addon_install_message),
+                isVisible = pendingAddonInstallUrl != null,
+                confirmText = stringResource(Res.string.deeplink_addon_install_confirm),
+                dismissText = stringResource(Res.string.deeplink_addon_install_cancel),
+                onConfirm = {
+                    pendingAddonInstallUrl?.let { manifestUrl ->
+                        pendingAddonInstallUrl = null
+                        coroutineScope.launch {
+                            AddonRepository.initialize()
+                            when (val result = AddonRepository.addAddon(manifestUrl)) {
+                                is AddAddonResult.Success -> NuvioToastController.show(
+                                    getString(Res.string.addons_modal_success_message, result.manifest.name),
+                                )
+                                is AddAddonResult.TrackingConsentRequired ->
+                                    AddonRepository.requestTrackingConsent(result.manifest)
+                                is AddAddonResult.Error -> NuvioToastController.show(result.message)
+                            }
+                        }
+                    }
+                },
+                onDismiss = { pendingAddonInstallUrl = null },
             )
 
             NuvioStatusModal(
