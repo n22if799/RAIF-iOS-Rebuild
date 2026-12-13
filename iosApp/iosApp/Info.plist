@@ -45,7 +45,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.nuvio.app.auth</string>
+			<string>com.raif.app.auth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>raif</string>
