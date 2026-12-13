@@ -1,0 +1,82 @@
+name: Import upstream Nuvio iOS and shared source
+
+on:
+  push:
+    branches:
+      - raif/upstream-base
+    paths:
+      - .github/workflows/import-upstream-nuvio.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: raif-upstream-import
+  cancel-in-progress: false
+
+jobs:
+  import-source:
+    runs-on: macos-15
+    steps:
+      - name: Checkout RAIF work branch
+        uses: actions/checkout@v4
+        with:
+          ref: raif/upstream-base
+          fetch-depth: 0
+
+      - name: Fetch official upstream source (pinned branch)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse --branch cmp-rewrite https://github.com/NuvioMedia/NuvioMobile.git upstream
+          cd upstream
+          git sparse-checkout set composeApp iosApp gradle gradlew build.gradle.kts settings.gradle.kts gradle.properties scripts native vendor assets testFixtures MPVKit .gitmodules LICENSE
+          git submodule update --init --depth 1 MPVKit
+
+      - name: Import buildable app source without overwriting RAIF work
+        run: |
+          set -euo pipefail
+          for path in composeApp iosApp gradle scripts native vendor assets testFixtures MPVKit; do
+            if [ -e "upstream/$path" ]; then
+              rm -rf "$path"
+              cp -R "upstream/$path" "$path"
+            fi
+          done
+          for path in gradlew build.gradle.kts settings.gradle.kts gradle.properties .gitmodules; do
+            if [ -f "upstream/$path" ]; then cp "upstream/$path" "$path"; fi
+          done
+          cp upstream/LICENSE LICENSE.NUVIO-GPL-3.0
+          cat > UPSTREAM-SOURCE.md <<'EOF'
+          # Upstream source provenance
+
+          RAIF's iOS and shared application source is based on the official
+          NuvioMobile repository, branch `cmp-rewrite`.
+
+          Upstream: https://github.com/NuvioMedia/NuvioMobile
+          License: GNU General Public License v3.0 (see LICENSE.NUVIO-GPL-3.0).
+
+          RAIF-specific changes must retain required copyright and license
+          notices and comply with GPL-3.0 source-distribution requirements.
+          This import intentionally preserves RAIFCore, extracted artifacts,
+          tools, and existing audit/design documentation.
+          EOF
+
+      - name: Verify imported project structure
+        run: |
+          test -f composeApp/build.gradle.kts
+          test -f iosApp/iosApp.xcodeproj/project.pbxproj
+          test -f iosApp/iosApp/Player/MPVPlayerBridge.swift
+          test -f composeApp/src/commonMain/kotlin/com/nuvio/app/features/addons/AddonRepository.kt
+          test -f composeApp/src/commonMain/kotlin/com/nuvio/app/features/streams/StreamsRepository.kt
+          test -f LICENSE.NUVIO-GPL-3.0
+
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to import."
+            exit 0
+          fi
+          git commit -m "Import official Nuvio iOS and shared source as RAIF base"
+          git push origin HEAD:raif/upstream-base
