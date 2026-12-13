@@ -56,9 +56,10 @@ jobs:
 
       - name: Run shared iOS simulator unit tests
         run: |
-          ORG_GRADLE_PROJECT_org.gradle.jvmargs="$NUVIO_GRADLE_JVMARGS" \
-          ORG_GRADLE_PROJECT_kotlin.native.jvmArgs="$NUVIO_KOTLIN_NATIVE_JVMARGS" \
-          ./gradlew :composeApp:iosSimulatorArm64Test
+          env \
+            "ORG_GRADLE_PROJECT_org.gradle.jvmargs=$NUVIO_GRADLE_JVMARGS" \
+            "ORG_GRADLE_PROJECT_kotlin.native.jvmArgs=$NUVIO_KOTLIN_NATIVE_JVMARGS" \
+            ./gradlew :composeApp:iosSimulatorArm64Test
 
       - name: Build unsigned RAIF iOS IPA
         run: ./scripts/build-ios-ipa.sh
