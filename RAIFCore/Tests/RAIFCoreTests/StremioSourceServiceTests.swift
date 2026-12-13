@@ -51,7 +51,7 @@ final class StremioSourceServiceTests: XCTestCase {
     }
 
     func testPreservesExplicitMetadataAndUsesUniqueIDsForDuplicateAddonInstalls() async throws {
-        let manifestJSON = #"{\"id\":\"org.test.addon\",\"version\":\"1\",\"name\":\"Test Addon\",\"resources\":[\"stream\"]}"#
+        let manifestJSON = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
         let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
         let stream = StremioStreamDescriptor(
             name: "Direct",
@@ -91,7 +91,7 @@ final class StremioSourceServiceTests: XCTestCase {
                 ]
             }
         }
-        let json = #"{\"id\":\"org.subs.addon\",\"version\":\"1\",\"name\":\"Subs\",\"resources\":[\"subtitles\"]}"#
+        let json = #"{"id":"org.subs.addon","version":"1","name":"Subs","resources":["subtitles"]}"#
         let manifest = try StremioAddonValidator.decodeManifest(Data(json.utf8))
         let suite = "raif-subtitle-service-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
