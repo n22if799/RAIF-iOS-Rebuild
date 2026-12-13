@@ -9,16 +9,18 @@ internal expect fun createApiHttpClient(): HttpClient
 
 internal const val API_RESPONSE_MAX_BYTES = 16 * 1024 * 1024
 
-internal suspend fun readBoundedResponseBody(
+internal suspend fun readBoundedResponseBytes(
     channel: ByteReadChannel,
     contentLength: Long?,
     maxBytes: Int = API_RESPONSE_MAX_BYTES,
-): String {
+): ByteArray {
+    require(maxBytes >= 0) { "Response size limit cannot be negative" }
     if (contentLength != null && contentLength > maxBytes) throw IOException("Response exceeds size limit")
     val chunks = mutableListOf<ByteArray>()
     var total = 0
     while (true) {
-        val buffer = ByteArray(minOf(8_192, maxBytes - total + 1))
+        val remaining = maxBytes - total
+        val buffer = ByteArray(minOf(8_192, remaining + 1))
         val count = channel.readAvailable(buffer, 0, buffer.size)
         if (count == -1) break
         if (count == 0) continue
@@ -32,5 +34,11 @@ internal suspend fun readBoundedResponseBody(
         chunk.copyInto(bytes, offset)
         offset += chunk.size
     }
-    return bytes.decodeToString()
+    return bytes
 }
+
+internal suspend fun readBoundedResponseBody(
+    channel: ByteReadChannel,
+    contentLength: Long?,
+    maxBytes: Int = API_RESPONSE_MAX_BYTES,
+): String = readBoundedResponseBytes(channel, contentLength, maxBytes).decodeToString()
