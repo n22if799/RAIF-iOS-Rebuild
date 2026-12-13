@@ -50,6 +50,28 @@ final class StremioSourceServiceTests: XCTestCase {
         }
     }
 
+    func testQualityDetectionUsesWholeTokensInsteadOfTitleSubstrings() async throws {
+        let manifestJSON = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
+        let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
+        let streams = [
+            StremioStreamDescriptor(name: "Catalog", title: "Shahid Original", url: "https://cdn.example/a.mp4"),
+            StremioStreamDescriptor(name: "HD", title: "WEB-DL 1080p", url: "https://cdn.example/b.mp4")
+        ]
+        let suite = "raif-quality-token-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StremioSourceService(
+            client: StubAddonFetcher(manifest: manifest, streams: streams),
+            preferencesStore: SourcePreferencesStore(defaults: defaults, namespace: suite)
+        )
+        let result = await service.discover(type: "movie", id: "tt123", from: [
+            StremioAddonInstall(manifestURL: URL(string: "https://addon.example/manifest.json")!)
+        ])
+        let byTitle = Dictionary(uniqueKeysWithValues: result.sources.map { ($0.candidate.title, $0.candidate.quality) })
+        XCTAssertEqual(byTitle["Shahid Original"], .unknown)
+        XCTAssertEqual(byTitle["WEB-DL 1080p"], .p1080)
+    }
+
     func testPreservesExplicitMetadataAndUsesUniqueIDsForDuplicateAddonInstalls() async throws {
         let manifestJSON = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
         let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
