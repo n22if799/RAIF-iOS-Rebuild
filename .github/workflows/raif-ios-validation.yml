@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - raif/upstream-base
+      - raif/brand-refresh
     paths:
       - "composeApp/**"
       - "androidApp/**"

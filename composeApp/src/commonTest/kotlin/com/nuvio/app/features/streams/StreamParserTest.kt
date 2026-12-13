@@ -334,6 +334,15 @@ class StreamParserTest {
                     {
                       "url": "https://example.com/valid.mp4",
                       "name": "Valid",
+                      "clientResolve": {
+                        "stream": {
+                          "raw": {
+                            "parsed": {
+                              "episodes": [1, {"invalid": true}, 2]
+                            }
+                          }
+                        }
+                      },
                       "behaviorHints": {
                         "videoSize": {"invalid": true}
                       }
@@ -348,6 +357,7 @@ class StreamParserTest {
         assertEquals(1, streams.size)
         assertEquals("https://example.com/valid.mp4", streams.single().url)
         assertEquals("Valid", streams.single().name)
+        assertEquals(listOf(1, 2), streams.single().clientResolve?.stream?.raw?.parsed?.episodes)
     }
 
 }

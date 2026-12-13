@@ -6,6 +6,7 @@ import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.usenet.httpUrlOrNull
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
@@ -163,6 +164,7 @@ object AddonRepository {
             initialized = true
             log.i { "pullFromServer() — applied ${urls.size} addons to state" }
         }.onFailure { e ->
+            if (e is CancellationException) throw e
             log.e(e) { "pullFromServer() — FAILED" }
         }
     }
@@ -221,6 +223,8 @@ object AddonRepository {
                     payload = payload,
                 )
             }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Throwable) {
             return AddAddonResult.Error(error.message ?: getString(Res.string.addon_load_manifest_failed))
         }
@@ -548,6 +552,14 @@ private suspend fun normalizeManifestUrl(rawUrl: String): String {
     } else {
         "$path/manifest.json"
     }
+    val manifestUrl = if (query.isEmpty()) manifestPath else "$manifestPath?$query"
+    require(isSafeAddonManifestUrl(manifestUrl)) { getString(Res.string.addon_invalid_url) }
+    return manifestUrl
+}
 
-    return if (query.isEmpty()) manifestPath else "$manifestPath?$query"
+internal fun isSafeAddonManifestUrl(manifestUrl: String): Boolean {
+    val parsed = httpUrlOrNull(manifestUrl) ?: return false
+    return parsed.user.isNullOrEmpty() &&
+        parsed.password.isNullOrEmpty() &&
+        !manifestUrl.contains('#')
 }
