@@ -20,11 +20,11 @@ public struct RankedStremioSource: Equatable, Sendable, Identifiable {
     /// Explicit hand-off contract for the host app's direct player or torrent engine.
     public var playbackTarget: StremioPlaybackTarget? {
         switch stream.playableLink {
-        case .direct(let url):
+        case .some(.direct(let url)):
             return .direct(url)
-        case .magnet(let infoHash, let displayName):
+        case .some(.magnet(let infoHash, let displayName)):
             return .torrent(infoHash: infoHash, fileIndex: stream.fileIdx, displayName: displayName)
-        case .unsupported, .none:
+        case .some(.unsupported), .none:
             return nil
         }
     }
