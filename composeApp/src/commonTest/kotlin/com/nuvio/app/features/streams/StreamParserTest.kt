@@ -350,4 +350,42 @@ class StreamParserTest {
         assertEquals("Valid", streams.single().name)
     }
 
+
+    @Test
+    fun `malformed JSON payload returns no streams`() {
+        assertTrue(
+            StreamParser.parse(
+                payload = """{"streams":[{"url":""",
+                addonName = "Addon",
+                addonId = "addon.id",
+            ).isEmpty(),
+        )
+    }
+
+    @Test
+    fun `malformed values inside client resolve integer lists are skipped`() {
+        val stream = StreamParser.parse(
+            payload =
+                """
+                {
+                  "streams": [{
+                    "name": "Debrid",
+                    "clientResolve": {
+                      "stream": {
+                        "raw": {
+                          "parsed": {
+                            "episodes": [1, {"invalid": true}, 2]
+                          }
+                        }
+                      }
+                    }
+                  }]
+                }
+                """.trimIndent(),
+            addonName = "Addon",
+            addonId = "addon.id",
+        ).single()
+
+        assertEquals(listOf(1, 2), stream.clientResolve?.stream?.raw?.parsed?.episodes)
+    }
 }
