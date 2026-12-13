@@ -109,7 +109,7 @@ actual suspend fun httpGetText(url: String): String =
         .get(url) {
             accept(ContentType.Application.Json)
         }
-        .let(::readAddonResponseText)
+        .let { response -> readAddonResponseText(response) }
 
 actual suspend fun httpPostJson(url: String, body: String): String =
     addonHttpClient
@@ -118,7 +118,7 @@ actual suspend fun httpPostJson(url: String, body: String): String =
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             setBody(body)
         }
-        .let(::readAddonResponseText)
+        .let { response -> readAddonResponseText(response) }
 
 actual suspend fun httpGetTextWithHeaders(
     url: String,
@@ -131,7 +131,7 @@ actual suspend fun httpGetTextWithHeaders(
                 header(key, value)
             }
         }
-        .let(::readAddonResponseText)
+        .let { response -> readAddonResponseText(response) }
 
 actual suspend fun httpPostJsonWithHeaders(
     url: String,
@@ -147,7 +147,7 @@ actual suspend fun httpPostJsonWithHeaders(
             }
             setBody(body)
         }
-        .let(::readAddonResponseText)
+        .let { response -> readAddonResponseText(response) }
 
 actual suspend fun httpRequestRaw(
     method: String,
