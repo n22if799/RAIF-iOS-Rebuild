@@ -160,4 +160,17 @@ final class StremioSourceServiceTests: XCTestCase {
         XCTAssertEqual(result.failures.count, 1)
         XCTAssertEqual(result.sources.count, 1)
     }
+    func testFallsBackToValidInfoHashWhenURLIsUnsupported() throws {
+        let stream = StremioStreamDescriptor(
+            name: "Torrent fallback",
+            title: "1080p",
+            url: "rtmp://unsupported.example/live",
+            infoHash: "0123456789012345678901234567890123456789"
+        )
+        guard case .some(.magnet(let hash, _)) = stream.playableLink else {
+            return XCTFail("A valid infoHash should remain playable when the URL scheme is unsupported")
+        }
+        XCTAssertEqual(hash, "0123456789012345678901234567890123456789")
+    }
+
 }
