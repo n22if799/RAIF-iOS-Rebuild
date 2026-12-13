@@ -43,7 +43,8 @@ public final class StremioSourceService: @unchecked Sendable {
         var failures: [StremioAddonFailure] = []
 
         // Sequential requests keep the number of simultaneous third-party requests bounded.
-        for install in addons {
+        for (addonIndex, install) in addons.enumerated() {
+            if Task.isCancelled { break }
             do {
                 let manifest = try await client.fetchManifest(at: install.manifestURL)
                 guard manifest.canHandleStream(type: type, id: id) else { continue }
@@ -64,16 +65,23 @@ public final class StremioSourceService: @unchecked Sendable {
                     }
                     let title = stream.title ?? stream.name ?? manifest.name
                     let candidate = StreamCandidate(
-                        id: "\(manifest.id):\(index)",
+                        id: "\(addonIndex):\(manifest.id):\(index)",
                         title: title,
                         sourceName: stream.name ?? manifest.name,
                         url: playableURL,
                         kind: kind,
-                        quality: Self.quality(in: [title, stream.description, stream.behaviorHints?.filename].compactMap { $0 }.joined(separator: " "))
+                        quality: Self.quality(in: [title, stream.description, stream.behaviorHints?.filename].compactMap { $0 }.joined(separator: " ")),
+                        audioLanguages: stream.audioLanguages ?? [],
+                        subtitleLanguages: stream.subtitleLanguages ?? [],
+                        fileSizeBytes: stream.size ?? stream.behaviorHints?.videoSize,
+                        seeds: stream.seeders
                     )
                     candidates.append((manifest, stream, candidate))
                 }
+            } catch is CancellationError {
+                break
             } catch {
+                if Task.isCancelled { break }
                 failures.append(StremioAddonFailure(manifestURL: install.manifestURL,
                                                     message: String(describing: error)))
             }
