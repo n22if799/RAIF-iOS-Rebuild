@@ -2,45 +2,27 @@ import Foundation
 import XCTest
 @testable import RAIFCore
 
-private final class StubURLProtocol: URLProtocol {
-    static var bodies: [String: Data] = [:]
+private struct StubAddonFetcher: StremioAddonFetching {
+    let manifest: StremioAddonManifest
+    let streams: [StremioStreamDescriptor]
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        guard let path = request.url?.path, let body = Self.bodies[path],
-              let url = request.url,
-              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
-                                             headerFields: ["Content-Type": "application/json"]) else {
-            client?.urlProtocol(self, didFailWithError: URLError(.fileDoesNotExist))
-            return
-        }
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: body)
-        client?.urlProtocolDidFinishLoading(self)
-    }
-
-    override func stopLoading() {}
+    func fetchManifest(at manifestURL: URL) async throws -> StremioAddonManifest { manifest }
+    func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor] { streams }
 }
 
 final class StremioSourceServiceTests: XCTestCase {
     func testDiscoversDirectAndMagnetSourcesAndRanksQuality() async throws {
-        let manifest = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
-        let streams = #"{"streams":[{"name":"CDN","title":"1080p WEB-DL","url":"https://cdn.example/movie.m3u8"},{"name":"Torrent","title":"2160p 4K","infoHash":"0123456789012345678901234567890123456789"}]}"#
-        StubURLProtocol.bodies = [
-            "/manifest.json": Data(manifest.utf8),
-            "/stream/movie/tt123.json": Data(streams.utf8)
-        ]
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [StubURLProtocol.self]
-        let session = URLSession(configuration: configuration)
-        let client = StremioAddonClient(session: session)
+        let manifestJSON = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
+        let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
+        let streamsJSON = #"{"streams":[{"name":"CDN","title":"1080p WEB-DL","url":"https://cdn.example/movie.m3u8"},{"name":"Torrent","title":"2160p 4K","infoHash":"0123456789012345678901234567890123456789"}]}"#
+        let streams = try JSONDecoder().decode(StremioStreamsResponse.self, from: Data(streamsJSON.utf8)).streams
+        let fetcher = StubAddonFetcher(manifest: manifest, streams: streams)
+
         let suite = "raif-source-service-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = SourcePreferencesStore(defaults: defaults, namespace: suite)
-        let service = StremioSourceService(client: client, preferencesStore: preferences)
+        let service = StremioSourceService(client: fetcher, preferencesStore: preferences)
 
         let result = await service.discover(
             type: "movie",
@@ -54,5 +36,31 @@ final class StremioSourceServiceTests: XCTestCase {
         XCTAssertEqual(result.sources.first?.candidate.kind, .torrent)
         XCTAssertEqual(result.sources.last?.candidate.quality, .p1080)
         XCTAssertEqual(result.sources.last?.candidate.url?.absoluteString, "https://cdn.example/movie.m3u8")
+    }
+
+    func testReportsAddonFailuresWithoutDiscardingSuccessfulSources() async throws {
+        struct PartialFetcher: StremioAddonFetching {
+            let manifest: StremioAddonManifest
+            func fetchManifest(at url: URL) async throws -> StremioAddonManifest {
+                if url.host == "bad.example" { throw AddonRequestError.httpStatus(503) }
+                return manifest
+            }
+            func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor] {
+                [StremioStreamDescriptor(name: "Direct", title: "720p", url: "https://cdn.example/video.mp4")]
+            }
+        }
+        let json = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
+        let manifest = try StremioAddonValidator.decodeManifest(Data(json.utf8), requireStreams: true)
+        let suite = "raif-source-service-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StremioSourceService(client: PartialFetcher(manifest: manifest),
+                                           preferencesStore: SourcePreferencesStore(defaults: defaults, namespace: suite))
+        let result = await service.discover(type: "movie", id: "tt123", from: [
+            StremioAddonInstall(manifestURL: URL(string: "https://bad.example/manifest.json")!),
+            StremioAddonInstall(manifestURL: URL(string: "https://good.example/manifest.json")!)
+        ])
+        XCTAssertEqual(result.failures.count, 1)
+        XCTAssertEqual(result.sources.count, 1)
     }
 }
