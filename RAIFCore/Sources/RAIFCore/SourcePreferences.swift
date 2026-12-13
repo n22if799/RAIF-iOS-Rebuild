@@ -121,12 +121,30 @@ public enum SourceMatcher {
             return $0.candidate.title.localizedCaseInsensitiveCompare($1.candidate.title) == .orderedAscending
         }
     }
+    public static func matchesLanguage(_ language: String, in values: [String]) -> Bool {
+        contains(language, in: values)
+    }
+
     private static func contains(_ language: String, in values: [String]) -> Bool {
-        let wanted = language.lowercased()
-        return values.contains { value in
-            let actual = value.lowercased()
-            return actual == wanted || actual.split(separator: "-").first == wanted.split(separator: "-").first
+        func canonical(_ raw: String) -> String {
+            let primary = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased().replacingOccurrences(of: "_", with: "-")
+                .split(separator: "-").first.map(String.init) ?? ""
+            let aliases = [
+                "ara": "ar", "eng": "en", "fra": "fr", "fre": "fr",
+                "deu": "de", "ger": "de", "spa": "es", "ita": "it",
+                "jpn": "ja", "kor": "ko", "zho": "zh", "chi": "zh",
+                "por": "pt", "rus": "ru", "tur": "tr", "hin": "hi",
+                "nld": "nl", "dut": "nl", "swe": "sv", "nor": "no",
+                "dan": "da", "fin": "fi", "pol": "pl", "ukr": "uk",
+                "heb": "he", "iw": "he", "ind": "id", "in": "id",
+                "vie": "vi", "tha": "th", "msa": "ms", "may": "ms"
+            ]
+            return aliases[primary] ?? primary
         }
+        let wanted = canonical(language)
+        guard !wanted.isEmpty else { return false }
+        return values.contains { canonical($0) == wanted }
     }
 }
 
