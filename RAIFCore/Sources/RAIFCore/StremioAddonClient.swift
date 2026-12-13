@@ -74,6 +74,12 @@ public protocol StremioAddonFetching: Sendable {
     func fetchSubtitles(manifestURL: URL, type: String, id: String) async throws -> [StremioSubtitleDescriptor]
 }
 
+public extension StremioAddonFetching {
+    func fetchSubtitles(manifestURL: URL, type: String, id: String) async throws -> [StremioSubtitleDescriptor] {
+        []
+    }
+}
+
 public final class StremioAddonClient: StremioAddonFetching, @unchecked Sendable {
     private let session: URLSession
     private let timeout: TimeInterval
