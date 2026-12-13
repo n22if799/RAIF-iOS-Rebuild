@@ -35,4 +35,4 @@ let result = await sourceService.discover(
 
 This package returns validated source metadata and ranked playback links. It does not itself implement torrent downloading, MPV playback, subtitle selection, PiP, or the app's SwiftUI screens. Those require the original host-app source and its player-engine bridge. A magnet result is therefore a hand-off request for the host torrent engine, not proof that a torrent has started playing.
 
-Quality is inferred only from explicit labels in the add-on's stream title/description/filename. Audio/subtitle languages, file size, seeds and measured speed remain unknown unless the host app or add-on supplies them; the service does not invent those values.
+Quality is inferred only from explicit labels in the add-on's stream title/description/filename. Audio/subtitle languages, file size and seeds are copied only when explicitly supplied in the stream descriptor or behavior hints. Measured speed and latency remain unknown until the host app performs real measurements; the service does not invent those values.
