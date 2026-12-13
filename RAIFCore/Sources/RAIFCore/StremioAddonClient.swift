@@ -9,6 +9,34 @@ public struct StremioStreamsResponse: Codable, Equatable, Sendable {
     public init(streams: [StremioStreamDescriptor]) { self.streams = streams }
 }
 
+public struct StremioSubtitleDescriptor: Codable, Equatable, Sendable, Identifiable {
+    public var id: String
+    public var url: String
+    public var lang: String
+    public var addonName: String?
+
+    public init(id: String, url: String, lang: String, addonName: String? = nil) {
+        self.id = id
+        self.url = url
+        self.lang = lang
+        self.addonName = addonName
+    }
+
+    public var downloadURL: URL? {
+        guard let components = URLComponents(string: url),
+              let scheme = components.scheme?.lowercased(),
+              (scheme == "https" || scheme == "http"),
+              let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil else { return nil }
+        return URL(string: url)
+    }
+}
+
+public struct StremioSubtitlesResponse: Codable, Equatable, Sendable {
+    public var subtitles: [StremioSubtitleDescriptor]
+    public init(subtitles: [StremioSubtitleDescriptor]) { self.subtitles = subtitles }
+}
+
 public enum StremioEndpoint {
     private static let allowedResources: Set<String> = [
         "catalog", "meta", "stream", "subtitles", "addon_catalog", "player", "library"
@@ -43,6 +71,7 @@ public enum StremioEndpoint {
 public protocol StremioAddonFetching: Sendable {
     func fetchManifest(at manifestURL: URL) async throws -> StremioAddonManifest
     func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor]
+    func fetchSubtitles(manifestURL: URL, type: String, id: String) async throws -> [StremioSubtitleDescriptor]
 }
 
 public final class StremioAddonClient: StremioAddonFetching, @unchecked Sendable {
@@ -75,6 +104,18 @@ public final class StremioAddonClient: StremioAddonFetching, @unchecked Sendable
         let data = try await fetchData(for: request)
         do {
             return try JSONDecoder().decode(StremioStreamsResponse.self, from: data).streams
+        } catch {
+            throw AddonRequestError.invalidJSON
+        }
+    }
+
+    public func fetchSubtitles(manifestURL: URL, type: String, id: String) async throws -> [StremioSubtitleDescriptor] {
+        let endpoint = try StremioEndpoint.resourceURL(manifestURL: manifestURL, resource: "subtitles", type: type, id: id)
+        var request = URLRequest(url: endpoint, timeoutInterval: timeout)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let data = try await fetchData(for: request)
+        do {
+            return try JSONDecoder().decode(StremioSubtitlesResponse.self, from: data).subtitles
         } catch {
             throw AddonRequestError.invalidJSON
         }
