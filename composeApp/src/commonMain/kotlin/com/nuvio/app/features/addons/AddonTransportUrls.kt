@@ -30,13 +30,14 @@ internal fun buildAddonResourceUrl(
 }
 
 
-internal fun String.encodeAddonPathSegment(): String =
-    buildString {
+internal fun String.encodeAddonPathSegment(): String {
+    val segment = this
+    return buildString {
         encodeToByteArray().forEach { byte ->
             val value = byte.toInt() and 0xFF
             val char = value.toChar()
             if (
-                this != "." && this != ".." &&
+                segment != "." && segment != ".." &&
                 (char in 'a'..'z' ||
                 char in 'A'..'Z' ||
                 char in '0'..'9' ||
@@ -53,6 +54,7 @@ internal fun String.encodeAddonPathSegment(): String =
             }
         }
     }
+}
 
 private const val ADDON_URL_HEX = "0123456789ABCDEF"
 
