@@ -5,12 +5,29 @@ public struct StremioAddonInstall: Equatable, Sendable {
     public init(manifestURL: URL) { self.manifestURL = manifestURL }
 }
 
+public enum StremioPlaybackTarget: Equatable, Sendable {
+    case direct(URL)
+    case torrent(infoHash: String, fileIndex: Int?, displayName: String?)
+}
+
 public struct RankedStremioSource: Equatable, Sendable, Identifiable {
     public let id: String
     public let addon: StremioAddonManifest
     public let stream: StremioStreamDescriptor
     public let ranking: RankedSource
     public var candidate: StreamCandidate { ranking.candidate }
+
+    /// Explicit hand-off contract for the host app's direct player or torrent engine.
+    public var playbackTarget: StremioPlaybackTarget? {
+        switch stream.playableLink {
+        case .direct(let url):
+            return .direct(url)
+        case .magnet(let infoHash, let displayName):
+            return .torrent(infoHash: infoHash, fileIndex: stream.fileIdx, displayName: displayName)
+        case .unsupported, .none:
+            return nil
+        }
+    }
 }
 
 public struct StremioAddonFailure: Equatable, Sendable {
