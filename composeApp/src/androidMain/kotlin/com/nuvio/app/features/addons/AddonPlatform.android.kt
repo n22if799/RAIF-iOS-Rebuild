@@ -118,7 +118,7 @@ private fun buildAddonHttpClient(cache: Cache? = null): OkHttpClient =
                     request.newBuilder()
                         .header(
                             "User-Agent",
-                            "Nuvio/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}",
+                            "RAIF/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}",
                         )
                         .build(),
                 )
