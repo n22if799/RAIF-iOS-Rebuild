@@ -150,13 +150,23 @@ public struct StremioStreamDescriptor: Codable, Equatable, Sendable {
     public var behaviorHints: BehaviorHints?
 
     public var playableLink: StremioStreamLink? {
-        if let url { return StremioStreamLink.parse(url, name: title ?? name) }
+        // Prefer a usable URL, but preserve a valid torrent hash if the URL is malformed or unsupported.
+        if let url {
+            let parsed = StremioStreamLink.parse(url, name: title ?? name)
+            switch parsed {
+            case .direct, .magnet:
+                return parsed
+            case .unsupported:
+                break
+            }
+        }
         if let infoHash {
             let hash = infoHash.trimmingCharacters(in: .whitespacesAndNewlines)
             let isHex = hash.count == 40 && hash.allSatisfy(\.isHexDigit)
             let isBase32 = hash.count == 32 && hash.uppercased().allSatisfy { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains($0) }
             if isHex || isBase32 { return .magnet(infoHash: hash, displayName: title ?? name) }
         }
+        if let url { return .unsupported("Unsupported stream URL") }
         return nil
     }
 }
