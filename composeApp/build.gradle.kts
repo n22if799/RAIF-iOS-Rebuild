@@ -322,6 +322,9 @@ fun runtimeConfigBoolean(key: String, default: Boolean): Boolean =
 
 val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
     outputDir.set(generatedRuntimeConfigDir)
+    // The file is optional in content, but declaring its path makes Gradle's
+    // @InputFile validation deterministic on clean CI runners.
+    localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
     // Optional: CI builds must work without developer-local secrets/configuration.
     appVersionName.set(releaseAppVersionName)
     appVersionCode.set(releaseAppVersionCode)
