@@ -51,13 +51,31 @@ public final class StremioAddonClient: @unchecked Sendable {
         self.maximumResponseBytes = max(1_024, maximumResponseBytes)
     }
 
+    public func fetchManifest(at manifestURL: URL) async throws -> StremioAddonManifest {
+        try StremioAddonValidator.validateManifestURL(manifestURL)
+        var request = URLRequest(url: manifestURL, timeoutInterval: timeout)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let data = try await fetchData(for: request)
+        do {
+            return try StremioAddonValidator.decodeManifest(data)
+        } catch {
+            throw AddonRequestError.invalidJSON
+        }
+    }
+
     public func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor] {
         let endpoint = try StremioEndpoint.resourceURL(manifestURL: manifestURL, resource: "stream", type: type, id: id)
         var request = URLRequest(url: endpoint, timeoutInterval: timeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let data = try await fetchData(for: request)
+        do {
+            return try JSONDecoder().decode(StremioStreamsResponse.self, from: data).streams
+        } catch {
+            throw AddonRequestError.invalidJSON
+        }
+    }
 
-        // Stream the body so a malicious or broken add-on cannot force an unbounded
-        // allocation before the response-size limit is checked.
+    private func fetchData(for request: URLRequest) async throws -> Data {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw AddonRequestError.nonHTTPResponse }
         guard (200..<300).contains(http.statusCode) else { throw AddonRequestError.httpStatus(http.statusCode) }
@@ -72,9 +90,6 @@ public final class StremioAddonClient: @unchecked Sendable {
             guard data.count < maximumResponseBytes else { throw AddonRequestError.responseTooLarge }
             data.append(byte)
         }
-        do {
-            let result = try JSONDecoder().decode(StremioStreamsResponse.self, from: data)
-            return result.streams
-        } catch { throw AddonRequestError.invalidJSON }
+        return data
     }
 }
