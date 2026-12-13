@@ -7,7 +7,7 @@ public struct StremioAddonInstall: Equatable, Sendable {
 
 public enum StremioPlaybackTarget: Equatable, Sendable {
     case direct(URL, headers: [String: String]?)
-    case torrent(infoHash: String, fileIndex: Int?, displayName: String?)
+    case torrent(infoHash: String, fileIndex: Int?, displayName: String?, magnetURI: String?)
 }
 
 public struct RankedStremioSource: Equatable, Sendable, Identifiable {
@@ -23,7 +23,15 @@ public struct RankedStremioSource: Equatable, Sendable, Identifiable {
         case .some(.direct(let url)):
             return .direct(url, headers: stream.behaviorHints?.proxyHeaders?.request)
         case .some(.magnet(let infoHash, let displayName)):
-            return .torrent(infoHash: infoHash, fileIndex: stream.fileIdx, displayName: displayName)
+            let originalMagnet = stream.url.flatMap { value -> String? in
+                guard URLComponents(string: value)?.scheme?.lowercased() == "magnet" else { return nil }
+                return value
+            }
+            let magnetURI = originalMagnet ?? "magnet:?xt=urn:btih:\(infoHash)"
+            return .torrent(infoHash: infoHash,
+                            fileIndex: stream.fileIdx.flatMap { $0 >= 0 ? $0 : nil },
+                            displayName: displayName,
+                            magnetURI: magnetURI)
         case .some(.unsupported), .none:
             return nil
         }
