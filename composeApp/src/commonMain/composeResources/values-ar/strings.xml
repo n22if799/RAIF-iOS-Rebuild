@@ -2526,4 +2526,8 @@
     <string name="subtitle_reset_appearance">إعادة ضبط المظهر</string>
     <string name="player_android_libmpv_output_gpu_next_desc">عارض libmpv حديث بمعالجة ذات جودة أعلى.</string>
     <string name="player_android_libmpv_output_gpu_desc">عارض توافق للأجهزة التي تواجه مشكلات مع GPU next.</string>
+    <string name="deeplink_addon_install_title">هل تريد تثبيت هذه الإضافة؟</string>
+    <string name="deeplink_addon_install_message">سيضيف هذا الرابط إضافة خارجية متوافقة مع Stremio. ثبّت الإضافات من مصادر تثق بها فقط.</string>
+    <string name="deeplink_addon_install_confirm">تثبيت الإضافة</string>
+    <string name="deeplink_addon_install_cancel">ليس الآن</string>
 </resources>
