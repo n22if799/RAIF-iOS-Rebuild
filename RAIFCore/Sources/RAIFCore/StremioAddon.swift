@@ -185,7 +185,10 @@ public enum StremioStreamLink: Equatable, Sendable {
                 let token = String(hash.dropFirst(prefix.count))
                 let validHex = token.count == 40 && token.allSatisfy(\.isHexDigit)
                 let validBase32 = token.count == 32 && token.uppercased().allSatisfy { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains($0) }
-                if validHex || validBase32 { return .magnet(infoHash: token, displayName: name) }
+                if validHex || validBase32 {
+                    let magnetName = name ?? components.queryItems?.first(where: { $0.name.lowercased() == "dn" })?.value
+                    return .magnet(infoHash: token, displayName: magnetName)
+                }
             }
             return .unsupported("Magnet link has no valid BitTorrent info hash")
         }
