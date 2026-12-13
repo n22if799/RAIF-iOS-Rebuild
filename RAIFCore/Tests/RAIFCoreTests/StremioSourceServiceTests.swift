@@ -14,7 +14,7 @@ final class StremioSourceServiceTests: XCTestCase {
     func testDiscoversDirectAndMagnetSourcesAndRanksQuality() async throws {
         let manifestJSON = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
         let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
-        let streamsJSON = #"{"streams":[{"name":"CDN","title":"1080p WEB-DL","url":"https://cdn.example/movie.m3u8"},{"name":"Torrent","title":"2160p 4K","infoHash":"0123456789012345678901234567890123456789"}]}"#
+        let streamsJSON = #"{"streams":[{"name":"CDN","title":"1080p WEB-DL","url":"https://cdn.example/movie.m3u8","behaviorHints":{"proxyHeaders":{"request":{"Referer":"https://origin.example/","User-Agent":"RAIF-Test"}}}},{"name":"Torrent","title":"2160p 4K","infoHash":"0123456789012345678901234567890123456789"}]}"#
         let streams = try JSONDecoder().decode(StremioStreamsResponse.self, from: Data(streamsJSON.utf8)).streams
         let fetcher = StubAddonFetcher(manifest: manifest, streams: streams)
 
@@ -41,8 +41,10 @@ final class StremioSourceServiceTests: XCTestCase {
         } else {
             XCTFail("Expected a typed torrent hand-off target")
         }
-        if case .some(.direct(let url)) = result.sources.last?.playbackTarget {
+        if case .some(.direct(let url, let headers)) = result.sources.last?.playbackTarget {
             XCTAssertEqual(url.absoluteString, "https://cdn.example/movie.m3u8")
+            XCTAssertEqual(headers?["Referer"], "https://origin.example/")
+            XCTAssertEqual(headers?["User-Agent"], "RAIF-Test")
         } else {
             XCTFail("Expected a typed direct playback target")
         }
