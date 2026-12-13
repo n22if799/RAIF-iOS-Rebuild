@@ -6,6 +6,7 @@ import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.usenet.httpUrlOrNull
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
@@ -221,6 +222,8 @@ object AddonRepository {
                     payload = payload,
                 )
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Throwable) {
             return AddAddonResult.Error(error.message ?: getString(Res.string.addon_load_manifest_failed))
         }
@@ -549,5 +552,11 @@ private suspend fun normalizeManifestUrl(rawUrl: String): String {
         "$path/manifest.json"
     }
 
-    return if (query.isEmpty()) manifestPath else "$manifestPath?$query"
+    val normalizedUrl = if (query.isEmpty()) manifestPath else "$manifestPath?$query"
+    val parsedUrl = httpUrlOrNull(normalizedUrl)
+        ?: throw IllegalArgumentException(getString(Res.string.addon_invalid_url))
+    require(parsedUrl.user.isNullOrEmpty() && parsedUrl.password.isNullOrEmpty()) {
+        getString(Res.string.addon_invalid_url)
+    }
+    return normalizedUrl
 }
