@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: raif-ios-validation-${{ github.ref }}
+  group: raif-ios-validation-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
