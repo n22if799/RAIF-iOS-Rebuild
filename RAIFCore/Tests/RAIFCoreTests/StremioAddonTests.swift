@@ -45,7 +45,7 @@ final class StremioAddonTests: XCTestCase {
     }
     func testParsesDirectAndMagnetLinks() {
         XCTAssertEqual(StremioStreamLink.parse("https://cdn.example/video.m3u8"), .direct(URL(string: "https://cdn.example/video.m3u8")!))
-        XCTAssertEqual(StremioStreamLink.parse("magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=Movie"), .magnet(infoHash: "0123456789012345678901234567890123456789", displayName: nil))
+        XCTAssertEqual(StremioStreamLink.parse("magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=Movie"), .magnet(infoHash: "0123456789012345678901234567890123456789", displayName: "Movie"))
         if case .unsupported = StremioStreamLink.parse("file:///etc/passwd") {} else { XCTFail("file scheme must be rejected") }
         if case .unsupported = StremioStreamLink.parse("https://user:pass@cdn.example/video.m3u8") {} else { XCTFail("credential-bearing URLs must be rejected") }
         if case .unsupported = StremioStreamLink.parse("https://cdn.example:99999/video.m3u8") {} else { XCTFail("invalid ports must be rejected") }
