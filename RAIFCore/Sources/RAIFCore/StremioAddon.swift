@@ -120,6 +120,7 @@ public struct StremioStreamDescriptor: Codable, Equatable, Sendable {
         public var filename: String?
         public var notWebReady: Bool?
         public var bingeGroup: String?
+        public var videoSize: Int64?
     }
     public var name: String?
     public var title: String?
@@ -128,6 +129,11 @@ public struct StremioStreamDescriptor: Codable, Equatable, Sendable {
     public var infoHash: String?
     public var fileIdx: Int?
     public var externalUrl: String?
+    /// Optional add-on metadata. Values are used only when explicitly supplied.
+    public var size: Int64?
+    public var seeders: Int?
+    public var audioLanguages: [String]?
+    public var subtitleLanguages: [String]?
     public var ytId: String?
     public var behaviorHints: BehaviorHints?
 
