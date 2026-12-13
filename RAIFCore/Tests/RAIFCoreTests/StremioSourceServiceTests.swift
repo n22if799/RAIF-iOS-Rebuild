@@ -36,12 +36,12 @@ final class StremioSourceServiceTests: XCTestCase {
         XCTAssertEqual(result.sources.first?.candidate.kind, .torrent)
         XCTAssertEqual(result.sources.last?.candidate.quality, .p1080)
         XCTAssertEqual(result.sources.last?.candidate.url?.absoluteString, "https://cdn.example/movie.m3u8")
-        if case .torrent(let hash, _, _) = result.sources.first?.playbackTarget {
+        if case .some(.torrent(let hash, _, _)) = result.sources.first?.playbackTarget {
             XCTAssertEqual(hash, "0123456789012345678901234567890123456789")
         } else {
             XCTFail("Expected a typed torrent hand-off target")
         }
-        if case .direct(let url) = result.sources.last?.playbackTarget {
+        if case .some(.direct(let url)) = result.sources.last?.playbackTarget {
             XCTAssertEqual(url.absoluteString, "https://cdn.example/movie.m3u8")
         } else {
             XCTFail("Expected a typed direct playback target")
