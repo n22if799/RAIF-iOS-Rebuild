@@ -40,7 +40,12 @@ public enum StremioEndpoint {
     }
 }
 
-public final class StremioAddonClient: @unchecked Sendable {
+public protocol StremioAddonFetching: Sendable {
+    func fetchManifest(at manifestURL: URL) async throws -> StremioAddonManifest
+    func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor]
+}
+
+public final class StremioAddonClient: StremioAddonFetching, @unchecked Sendable {
     private let session: URLSession
     private let timeout: TimeInterval
     private let maximumResponseBytes: Int
