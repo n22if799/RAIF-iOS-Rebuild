@@ -38,6 +38,35 @@ final class StremioSourceServiceTests: XCTestCase {
         XCTAssertEqual(result.sources.last?.candidate.url?.absoluteString, "https://cdn.example/movie.m3u8")
     }
 
+    func testPreservesExplicitMetadataAndUsesUniqueIDsForDuplicateAddonInstalls() async throws {
+        let manifestJSON = #"{\"id\":\"org.test.addon\",\"version\":\"1\",\"name\":\"Test Addon\",\"resources\":[\"stream\"]}"#
+        let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
+        let stream = StremioStreamDescriptor(
+            name: "Direct",
+            title: "1080p",
+            url: "https://cdn.example/video.mp4",
+            size: 1_500_000_000,
+            seeders: 42,
+            audioLanguages: ["ar"],
+            subtitleLanguages: ["en"]
+        )
+        let suite = "raif-source-service-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StremioSourceService(
+            client: StubAddonFetcher(manifest: manifest, streams: [stream]),
+            preferencesStore: SourcePreferencesStore(defaults: defaults, namespace: suite)
+        )
+        let install = StremioAddonInstall(manifestURL: URL(string: "https://addon.example/manifest.json")!)
+        let result = await service.discover(type: "movie", id: "tt123", from: [install, install])
+        XCTAssertEqual(result.sources.count, 2)
+        XCTAssertNotEqual(result.sources[0].id, result.sources[1].id)
+        XCTAssertEqual(result.sources[0].candidate.fileSizeBytes, 1_500_000_000)
+        XCTAssertEqual(result.sources[0].candidate.seeds, 42)
+        XCTAssertEqual(result.sources[0].candidate.audioLanguages, ["ar"])
+        XCTAssertEqual(result.sources[0].candidate.subtitleLanguages, ["en"])
+    }
+
     func testReportsAddonFailuresWithoutDiscardingSuccessfulSources() async throws {
         struct PartialFetcher: StremioAddonFetching {
             let manifest: StremioAddonManifest
