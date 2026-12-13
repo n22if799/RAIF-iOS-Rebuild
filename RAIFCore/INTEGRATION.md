@@ -6,6 +6,7 @@ This package now provides a reusable Stremio source-discovery pipeline:
 2. `StremioAddonManifest.canHandleStream(type:id:)` checks the advertised resource, content type and ID prefixes.
 3. `StremioAddonClient.fetchStreams(manifestURL:type:id:)` fetches stream descriptors with a timeout and response-size ceiling.
 4. `StremioSourceService.discover(type:id:from:contentID:)` parses supported direct and magnet links, creates source candidates and ranks them using `SourcePreferencesStore`.
+5. `StremioSourceService.discoverSubtitles(type:id:from:)` aggregates subtitle tracks from add-ons advertising the `subtitles` resource and rejects malformed or credential-bearing subtitle URLs.
 
 ## SwiftUI/app call site
 
@@ -26,6 +27,14 @@ let result = await sourceService.discover(
 )
 
 // Render result.sources in the source picker.
+let subtitleResult = await sourceService.discoverSubtitles(
+    type: "movie",
+    id: "tt1234567",
+    from: installedAddons.map {
+        StremioAddonInstall(manifestURL: $0.manifestURL)
+    }
+)
+// Offer subtitleResult.subtitles to the player's subtitle-track selector.
 // For .direct candidates, pass candidate.url to the existing player adapter.
 // For .torrent candidates, pass stream.playableLink to the app's torrent engine adapter.
 // Display result.failures as per-add-on errors, not as a global playback failure.
