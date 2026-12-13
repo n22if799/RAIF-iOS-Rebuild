@@ -27,7 +27,8 @@ public struct StremioSubtitleDescriptor: Codable, Equatable, Sendable, Identifia
               let scheme = components.scheme?.lowercased(),
               (scheme == "https" || scheme == "http"),
               let host = components.host, !host.isEmpty,
-              components.user == nil, components.password == nil else { return nil }
+              components.user == nil, components.password == nil,
+              components.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
         return URL(string: url)
     }
 }
