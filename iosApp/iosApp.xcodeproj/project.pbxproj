@@ -517,7 +517,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RAIF.app/Nuvio";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RAIF.app/RAIF";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -697,7 +697,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RAIF.app/Nuvio";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RAIF.app/RAIF";
 			};
 			name = Debug;
 		};
