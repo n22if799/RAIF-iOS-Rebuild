@@ -76,18 +76,23 @@ private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {
     return url to enabled
 }
 
-private val addonHttpClient = HttpClient(Darwin) {
-    install(HttpTimeout) {
-        requestTimeoutMillis = 60_000
-        connectTimeoutMillis = 60_000
-        socketTimeoutMillis = 60_000
+private fun createAddonHttpClient(followRedirects: Boolean): HttpClient =
+    HttpClient(Darwin) {
+        this.followRedirects = followRedirects
+        install(HttpTimeout) {
+            requestTimeoutMillis = 60_000
+            connectTimeoutMillis = 60_000
+            socketTimeoutMillis = 60_000
+        }
+        expectSuccess = false
+        defaultRequest {
+            // Identify the RAIF client consistently across Stremio add-on requests.
+            header(HttpHeaders.UserAgent, "RAIF/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}")
+        }
     }
-    expectSuccess = false
-    defaultRequest {
-        // Identify the RAIF client consistently across Stremio add-on requests.
-        header(HttpHeaders.UserAgent, "RAIF/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}")
-    }
-}
+
+private val addonHttpClient = createAddonHttpClient(followRedirects = true)
+private val addonHttpNoRedirectClient = createAddonHttpClient(followRedirects = false)
 
 private suspend fun readAddonResponseText(response: HttpResponse): String {
     val payload = readBoundedResponseBody(
@@ -158,7 +163,7 @@ actual suspend fun httpRequestRaw(
     maxResponseBodyBytes: Int,
     bodyBytes: ByteArray?,
 ): RawHttpResponse =
-    addonHttpClient
+    (if (followRedirects) addonHttpClient else addonHttpNoRedirectClient)
         .request {
             url(url)
             this.method = HttpMethod.parse(method.uppercase())
