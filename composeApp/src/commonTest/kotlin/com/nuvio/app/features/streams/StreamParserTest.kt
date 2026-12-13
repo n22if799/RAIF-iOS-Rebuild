@@ -329,7 +329,7 @@ class StreamParserTest {
                   "streams": [
                     {
                       "url": {"unexpected": "object"},
-                      "sources": ["udp://tracker.example", {"bad": true}],
+                      "sources": [{"bad": true}],
                       "name": ["invalid"]
                     },
                     {
