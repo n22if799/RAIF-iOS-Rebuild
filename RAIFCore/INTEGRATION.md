@@ -6,7 +6,7 @@ This package now provides a reusable Stremio source-discovery pipeline:
 2. `StremioAddonManifest.canHandleStream(type:id:)` checks the advertised resource, content type and ID prefixes.
 3. `StremioAddonClient.fetchStreams(manifestURL:type:id:)` fetches stream descriptors with a timeout and response-size ceiling.
 4. `StremioSourceService.discover(type:id:from:contentID:)` parses supported direct and magnet links, creates source candidates and ranks them using `SourcePreferencesStore`.
-5. `StremioSourceService.discoverSubtitles(type:id:from:)` aggregates subtitle tracks from add-ons advertising the `subtitles` resource and rejects malformed or credential-bearing subtitle URLs.
+5. `StremioSourceService.discoverSubtitles(type:id:from:contentID:)` aggregates subtitle tracks from add-ons advertising the `subtitles` resource, rejects malformed or credential-bearing subtitle URLs, and prioritizes the saved preferred subtitle language (including ISO-639 two/three-letter aliases).
 
 ## SwiftUI/app call site
 
