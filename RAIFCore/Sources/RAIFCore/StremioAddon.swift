@@ -116,11 +116,20 @@ public enum StremioAddonValidator {
 }
 
 public struct StremioStreamDescriptor: Codable, Equatable, Sendable {
+    public struct ProxyHeaders: Codable, Equatable, Sendable {
+        public var request: [String: String]?
+        public var response: [String: String]?
+        public init(request: [String: String]? = nil, response: [String: String]? = nil) {
+            self.request = request
+            self.response = response
+        }
+    }
     public struct BehaviorHints: Codable, Equatable, Sendable {
         public var filename: String?
         public var notWebReady: Bool?
         public var bingeGroup: String?
         public var videoSize: Int64?
+        public var proxyHeaders: ProxyHeaders?
     }
     public var name: String?
     public var title: String?
