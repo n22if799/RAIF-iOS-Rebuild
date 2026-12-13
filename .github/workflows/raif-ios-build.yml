@@ -37,6 +37,12 @@ jobs:
       - name: Checkout RAIF source
         uses: actions/checkout@v6
 
+      - name: Create empty CI-local configuration
+        run: |
+          # The app reads optional local-only values from this file.
+          # CI secrets, when configured, are injected as environment variables.
+          touch local.properties
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
