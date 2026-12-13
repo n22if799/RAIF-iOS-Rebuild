@@ -6,7 +6,7 @@ public struct StremioAddonInstall: Equatable, Sendable {
 }
 
 public enum StremioPlaybackTarget: Equatable, Sendable {
-    case direct(URL)
+    case direct(URL, headers: [String: String]?)
     case torrent(infoHash: String, fileIndex: Int?, displayName: String?)
 }
 
@@ -21,7 +21,7 @@ public struct RankedStremioSource: Equatable, Sendable, Identifiable {
     public var playbackTarget: StremioPlaybackTarget? {
         switch stream.playableLink {
         case .some(.direct(let url)):
-            return .direct(url)
+            return .direct(url, headers: stream.behaviorHints?.proxyHeaders?.request)
         case .some(.magnet(let infoHash, let displayName)):
             return .torrent(infoHash: infoHash, fileIndex: stream.fileIdx, displayName: displayName)
         case .some(.unsupported), .none:
