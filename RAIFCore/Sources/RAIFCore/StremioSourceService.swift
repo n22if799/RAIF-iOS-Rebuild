@@ -41,6 +41,17 @@ public struct StremioSourceDiscoveryResult: Equatable, Sendable {
     public var isEmpty: Bool { sources.isEmpty }
 }
 
+public struct StremioSubtitleSource: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let addon: StremioAddonManifest
+    public let subtitle: StremioSubtitleDescriptor
+}
+
+public struct StremioSubtitleDiscoveryResult: Equatable, Sendable {
+    public let subtitles: [StremioSubtitleSource]
+    public let failures: [StremioAddonFailure]
+}
+
 /// Coordinates manifest validation, stream retrieval, playable-link parsing and
 /// preference-based ranking. The app's player must still consume the selected link.
 public final class StremioSourceService: @unchecked Sendable {
@@ -112,6 +123,35 @@ public final class StremioSourceService: @unchecked Sendable {
                                        stream: source.stream, ranking: item)
         }
         return StremioSourceDiscoveryResult(sources: results, failures: failures)
+    }
+
+    public func discoverSubtitles(type: String, id: String,
+                                   from addons: [StremioAddonInstall]) async -> StremioSubtitleDiscoveryResult {
+        var subtitles: [StremioSubtitleSource] = []
+        var failures: [StremioAddonFailure] = []
+
+        for (addonIndex, install) in addons.enumerated() {
+            if Task.isCancelled { break }
+            do {
+                let manifest = try await client.fetchManifest(at: install.manifestURL)
+                guard manifest.canHandle(resource: "subtitles", type: type, id: id) else { continue }
+                let values = try await client.fetchSubtitles(manifestURL: install.manifestURL, type: type, id: id)
+                for (index, subtitle) in values.enumerated() where subtitle.downloadURL != nil {
+                    subtitles.append(StremioSubtitleSource(
+                        id: "\(addonIndex):\(manifest.id):\(subtitle.id):\(index)",
+                        addon: manifest,
+                        subtitle: subtitle
+                    ))
+                }
+            } catch is CancellationError {
+                break
+            } catch {
+                if Task.isCancelled { break }
+                failures.append(StremioAddonFailure(manifestURL: install.manifestURL,
+                                                    message: String(describing: error)))
+            }
+        }
+        return StremioSubtitleDiscoveryResult(subtitles: subtitles, failures: failures)
     }
 
     private static func quality(in text: String) -> VideoQuality {
