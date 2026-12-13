@@ -6,7 +6,6 @@ import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository
-import com.nuvio.app.features.usenet.httpUrlOrNull
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
@@ -553,9 +552,7 @@ private suspend fun normalizeManifestUrl(rawUrl: String): String {
     }
 
     val normalizedUrl = if (query.isEmpty()) manifestPath else "$manifestPath?$query"
-    val parsedUrl = httpUrlOrNull(normalizedUrl)
-        ?: throw IllegalArgumentException(getString(Res.string.addon_invalid_url))
-    require(parsedUrl.user.isNullOrEmpty() && parsedUrl.password.isNullOrEmpty()) {
+    require(isValidAddonManifestUrl(normalizedUrl)) {
         getString(Res.string.addon_invalid_url)
     }
     return normalizedUrl
