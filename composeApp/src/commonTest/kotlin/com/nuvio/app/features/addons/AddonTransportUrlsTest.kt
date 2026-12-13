@@ -20,4 +20,31 @@ class AddonTransportUrlsTest {
         assertFalse(isValidAddonManifestUrl("https://addons.example.com:99999/manifest.json"))
         assertFalse(isValidAddonManifestUrl("https://user:secret@addons.example.com/manifest.json"))
     }
+    @Test
+    fun `encodes every dynamic transport path segment`() {
+        val url = buildAddonResourceUrl(
+            manifestUrl = "https://addons.example.com/manifest.json?token=abc",
+            resource = "stream/../../admin",
+            type = "../movie",
+            id = "tt/123?x=1",
+            extraPathSegment = "../extra",
+        )
+        assertEquals(
+            "https://addons.example.com/stream%2F..%2F..%2Fadmin/..%2Fmovie/tt%2F123%3Fx%3D1/..%2Fextra.json?token=abc",
+            url,
+        )
+    }
+
+    @Test
+    fun `encodes standalone dot path segments`() {
+        assertEquals(
+            "https://addons.example.com/stream/%2E%2E/%2E.json",
+            buildAddonResourceUrl(
+                manifestUrl = "https://addons.example.com/manifest.json",
+                resource = "stream",
+                type = "..",
+                id = ".",
+            ),
+        )
+    }
 }
