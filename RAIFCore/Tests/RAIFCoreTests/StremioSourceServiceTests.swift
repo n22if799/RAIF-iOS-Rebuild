@@ -14,7 +14,7 @@ final class StremioSourceServiceTests: XCTestCase {
     func testDiscoversDirectAndMagnetSourcesAndRanksQuality() async throws {
         let manifestJSON = #"{"id":"org.test.addon","version":"1","name":"Test Addon","resources":["stream"]}"#
         let manifest = try StremioAddonValidator.decodeManifest(Data(manifestJSON.utf8), requireStreams: true)
-        let streamsJSON = #"{"streams":[{"name":"CDN","title":"1080p WEB-DL","url":"https://cdn.example/movie.m3u8","behaviorHints":{"proxyHeaders":{"request":{"Referer":"https://origin.example/","User-Agent":"RAIF-Test"}}}},{"name":"Torrent","title":"2160p 4K","infoHash":"0123456789012345678901234567890123456789"}]}"#
+        let streamsJSON = #"{"streams":[{"name":"CDN","title":"1080p WEB-DL","url":"https://cdn.example/movie.m3u8","behaviorHints":{"proxyHeaders":{"request":{"Referer":"https://origin.example/","User-Agent":"RAIF-Test"}}}},{"name":"Torrent","title":"2160p 4K","url":"magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=Torrent&tr=udp%3A%2F%2Ftracker.example%3A80"}]}"#
         let streams = try JSONDecoder().decode(StremioStreamsResponse.self, from: Data(streamsJSON.utf8)).streams
         let fetcher = StubAddonFetcher(manifest: manifest, streams: streams)
 
@@ -36,8 +36,10 @@ final class StremioSourceServiceTests: XCTestCase {
         XCTAssertEqual(result.sources.first?.candidate.kind, .torrent)
         XCTAssertEqual(result.sources.last?.candidate.quality, .p1080)
         XCTAssertEqual(result.sources.last?.candidate.url?.absoluteString, "https://cdn.example/movie.m3u8")
-        if case .some(.torrent(let hash, _, _)) = result.sources.first?.playbackTarget {
+        if case .some(.torrent(let hash, _, let displayName, let magnetURI)) = result.sources.first?.playbackTarget {
             XCTAssertEqual(hash, "0123456789012345678901234567890123456789")
+            XCTAssertEqual(displayName, "2160p 4K")
+            XCTAssertEqual(magnetURI, "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=Torrent&tr=udp%3A%2F%2Ftracker.example%3A80")
         } else {
             XCTFail("Expected a typed torrent hand-off target")
         }
