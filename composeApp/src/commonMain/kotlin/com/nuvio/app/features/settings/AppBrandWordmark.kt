@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.DrawableResource
 
 @Composable
@@ -63,17 +62,4 @@ internal fun AppBrandWordmark(
 
 @Composable
 internal fun rememberPreloadedWordmark(icon: AppIconOption?): DrawableResource =
-    rememberAppBrandWordmarkResource(icon)
-
-@Composable
-private fun rememberAppBrandWordmarkResource(icon: AppIconOption?): DrawableResource {
-    val state by remember {
-        AppIconRepository.ensureLoaded()
-        AppIconRepository.state
-    }.collectAsStateWithLifecycle()
-    return remember(icon, state.selected) {
-        icon?.wordmarkResource ?: MaterialTheme.colorScheme.primary.let {
-            MaterialTheme.appTheme.wordmarkResource(state.selected)
-        }
-    }
-}
+    remember(icon) { icon?.wordmarkResource ?: AppIconOption.ORIGINAL.wordmarkResource }
