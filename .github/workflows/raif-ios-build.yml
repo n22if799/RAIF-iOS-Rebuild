@@ -51,6 +51,9 @@ jobs:
       - name: Prepare public iOS engine dependencies
         run: ./scripts/prepare-ios-dependencies.sh
 
+      - name: Run shared iOS simulator unit tests
+        run: ./gradlew :composeApp:iosSimulatorArm64Test
+
       - name: Build unsigned RAIF iOS IPA
         run: ./scripts/build-ios-ipa.sh
 
