@@ -6,6 +6,9 @@ on:
       - raif/upstream-base
     paths:
       - "composeApp/**"
+      - "androidApp/**"
+      - "baselineprofile/**"
+      - "settings.gradle.kts"
       - "iosApp/**"
       - "MPVKit/**"
       - "gradle/**"
@@ -52,7 +55,10 @@ jobs:
         run: ./scripts/prepare-ios-dependencies.sh
 
       - name: Run shared iOS simulator unit tests
-        run: ./gradlew :composeApp:iosSimulatorArm64Test
+        run: |
+          ORG_GRADLE_PROJECT_org.gradle.jvmargs="$NUVIO_GRADLE_JVMARGS" \
+          ORG_GRADLE_PROJECT_kotlin.native.jvmArgs="$NUVIO_KOTLIN_NATIVE_JVMARGS" \
+          ./gradlew :composeApp:iosSimulatorArm64Test
 
       - name: Build unsigned RAIF iOS IPA
         run: ./scripts/build-ios-ipa.sh
