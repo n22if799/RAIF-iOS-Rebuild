@@ -29,13 +29,13 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse --branch cmp-rewrite https://github.com/NuvioMedia/NuvioMobile.git upstream
           cd upstream
-          git sparse-checkout set --skip-checks composeApp iosApp gradle scripts native vendor assets testFixtures MPVKit
+          git sparse-checkout set --skip-checks composeApp iosApp androidApp baselineprofile libass-android gradle scripts native vendor assets testFixtures MPVKit
           git submodule update --init --depth 1 MPVKit
 
       - name: Import buildable app source without overwriting RAIF work
         run: |
           set -euo pipefail
-          for path in composeApp iosApp gradle scripts native vendor assets testFixtures MPVKit; do
+          for path in composeApp iosApp androidApp baselineprofile libass-android gradle scripts native vendor assets testFixtures MPVKit; do
             if [ -e "upstream/$path" ]; then
               rm -rf "$path"
               cp -R "upstream/$path" "$path"
@@ -73,6 +73,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf upstream
           git add -A
           if git diff --cached --quiet; then
             echo "No source changes to import."
