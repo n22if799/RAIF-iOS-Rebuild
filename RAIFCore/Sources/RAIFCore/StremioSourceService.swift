@@ -155,12 +155,15 @@ public final class StremioSourceService: @unchecked Sendable {
     }
 
     private static func quality(in text: String) -> VideoQuality {
-        let normalized = text.lowercased()
-        if normalized.contains("2160p") || normalized.contains("4k") || normalized.contains("uhd") { return .p2160 }
-        if normalized.contains("1440p") || normalized.contains("2k") { return .p1440 }
-        if normalized.contains("1080p") || normalized.contains("fhd") { return .p1080 }
-        if normalized.contains("720p") || normalized.contains("hd") { return .p720 }
-        if normalized.contains("480p") { return .p480 }
+        // Match complete quality tokens; substring checks misclassify titles such as "Shahid".
+        func containsToken(_ pattern: String) -> Bool {
+            text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        if containsToken(#"(?<![a-z0-9])(?:2160p|4k|uhd)(?![a-z0-9])"#) { return .p2160 }
+        if containsToken(#"(?<![a-z0-9])(?:1440p|2k)(?![a-z0-9])"#) { return .p1440 }
+        if containsToken(#"(?<![a-z0-9])(?:1080p|fhd)(?![a-z0-9])"#) { return .p1080 }
+        if containsToken(#"(?<![a-z0-9])(?:720p|hd)(?![a-z0-9])"#) { return .p720 }
+        if containsToken(#"(?<![a-z0-9])480p(?![a-z0-9])"#) { return .p480 }
         return .unknown
     }
 }
