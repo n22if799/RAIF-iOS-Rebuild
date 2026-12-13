@@ -54,6 +54,9 @@ jobs:
       - name: Prepare public iOS engine dependencies
         run: ./scripts/prepare-ios-dependencies.sh
 
+      - name: Create empty CI local properties
+        run: touch local.properties
+
       - name: Run iOS simulator unit tests
         run: |
           env \
