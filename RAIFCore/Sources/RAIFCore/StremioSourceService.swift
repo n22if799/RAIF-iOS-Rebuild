@@ -134,7 +134,9 @@ public final class StremioSourceService: @unchecked Sendable {
     }
 
     public func discoverSubtitles(type: String, id: String,
-                                   from addons: [StremioAddonInstall]) async -> StremioSubtitleDiscoveryResult {
+                                   from addons: [StremioAddonInstall],
+                                   contentID: String? = nil) async -> StremioSubtitleDiscoveryResult {
+        let preferredLanguage = preferencesStore.preferences(for: contentID).preferredSubtitleLanguage
         var subtitles: [StremioSubtitleSource] = []
         var failures: [StremioAddonFailure] = []
 
@@ -158,6 +160,14 @@ public final class StremioSourceService: @unchecked Sendable {
                 failures.append(StremioAddonFailure(manifestURL: install.manifestURL,
                                                     message: String(describing: error)))
             }
+        }
+        if let preferredLanguage {
+            subtitles = subtitles.enumerated().sorted { lhs, rhs in
+                let lhsMatches = SourceMatcher.matchesLanguage(preferredLanguage, in: [lhs.element.subtitle.lang])
+                let rhsMatches = SourceMatcher.matchesLanguage(preferredLanguage, in: [rhs.element.subtitle.lang])
+                if lhsMatches != rhsMatches { return lhsMatches }
+                return lhs.offset < rhs.offset
+            }.map(\.element)
         }
         return StremioSubtitleDiscoveryResult(subtitles: subtitles, failures: failures)
     }
