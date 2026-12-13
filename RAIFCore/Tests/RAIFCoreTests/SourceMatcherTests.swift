@@ -8,6 +8,13 @@ final class SourceMatcherTests: XCTestCase {
         let en = StreamCandidate(id: "2", title: "English", sourceName: "B", kind: .direct, audioLanguages: ["en"])
         XCTAssertEqual(SourceMatcher.rank([en, ar], for: p).map(\.candidate.id), ["1"])
     }
+    func testISO639ThreeLetterCodesMatchTwoLetterPreferences() {
+        XCTAssertTrue(SourceMatcher.matchesLanguage("ar", in: ["ara"]))
+        XCTAssertTrue(SourceMatcher.matchesLanguage("en-US", in: ["eng"]))
+        XCTAssertTrue(SourceMatcher.matchesLanguage("zh", in: ["zho"]))
+        XCTAssertFalse(SourceMatcher.matchesLanguage("ar", in: ["eng"]))
+    }
+
     func testPreferredLanguageRanksButKeepsAlternatives() {
         let p = SourcePreferences(preferredAudioLanguage: "ar", audioPolicy: .preferred)
         let ar = StreamCandidate(id: "1", title: "Arabic", sourceName: "A", kind: .direct, audioLanguages: ["ar"])
