@@ -1,24 +1,44 @@
-# RAIF iOS Rebuild
+# RAIF iOS
 
-This repository is the inspection workspace for the uploaded iOS application package.
+RAIF is the iOS-focused streaming application built from the official NuvioMobile
+open-source source tree and maintained as an independent RAIF product.
 
-## Current status
+## Source and licensing
 
-- The uploaded IPA was successfully extracted by GitHub Actions.
-- Extracted bundle: [`extracted/CINEMAX.app/`](extracted/CINEMAX.app/).
-- Technical inspection: [`AUDIT-IPA-2026-12-12.md`](AUDIT-IPA-2026-12-12.md).
-- Binary symbol reconstruction: [`BINARY-RECONSTRUCTION-2026-12-12.md`](BINARY-RECONSTRUCTION-2026-12-12.md).
-- The bundled provider compatibility shim's SHA-1 defect was corrected and regression-tested (SHA-1, MD5, SHA-256, basic Cheerio selectors).
-- GitHub Actions run [#48973139910](https://github.com/n22if799/RAIF-iOS-Rebuild/actions/runs/48973139910) passed and produced an unsigned IPA artifact (`raif-extracted-build-unsigned`).
-- The workflow removes provisioning profiles and code-signature directories from the extracted copy.
-- Token-like path segments in the public extracted add-on list were redacted to avoid publishing potentially private provider credentials. The original IPA/release asset is not modified.
+- Upstream source: https://github.com/NuvioMedia/NuvioMobile
+- Imported upstream branch: `cmp-rewrite`
+- Upstream license: GPL-3.0 (see `LICENSE.NUVIO-GPL-3.0`)
+- Provenance and compliance notes: [UPSTREAM-SOURCE.md](UPSTREAM-SOURCE.md)
 
-## Importing a future IPA from iPhone
+RAIF branding and application changes do not remove the upstream copyright,
+license notices, or the GPL obligations for distributed derivative source.
 
-For files too large for the normal repository uploader, attach the IPA as an asset to a GitHub Release. The Actions workflow downloads the uploaded `.ipa` asset, extracts the app bundle, and commits the result.
+## Current work branches
 
-## Critical limitation
+- `raif/upstream-base`: complete imported iOS/Kotlin application source,
+  RAIFCore compatibility work, add-on and stream parsing fixes, and build setup.
+- `raif/brand-refresh`: RAIF display identity, RAIF dark teal theme, and
+  safer add-on manifest parsing/log handling, pending validation and merge.
 
-An IPA is a compiled application package. Extraction recovers the app bundle, executable, frameworks, assets, plists, and bundled resources. It does **not** restore original Swift, Kotlin, Gradle, or Xcode project source files. The extracted executable cannot be treated as a maintainable source tree.
+## Application scope
 
-Real source-level fixes, UI/player redesign, tests, and a reproducible new IPA require the matching source repository/archive used to build this IPA. The unsigned IPA is repackaged from the extracted CINEMAX bundle; it is not a new Xcode/Gradle build, retains the CINEMAX bundle identity, and must be signed before installation. No successful Xcode/Gradle source build has been performed in this repository yet.
+The imported source includes the Compose Multiplatform application, iOS SwiftUI
+shell, MPVKit player bridge, Stremio add-on support, stream discovery, torrent
+handoff, subtitle/audio controls, and playback features.
+
+RAIF-specific work prioritizes:
+1. Add-on installation, manifest validation, source discovery, and resilient
+   stream parsing.
+2. Direct links and magnet/info-hash playback handoff.
+3. MPV playback controls, audio/subtitle tracks, and iOS background/PiP behavior.
+4. A distinct RAIF interface and application identity.
+
+## Build status
+
+GitHub Actions performs iOS Simulator unit tests and attempts an unsigned
+arm64 iOS IPA build on macOS. A completed green build and uploaded IPA artifact
+are required before claiming the app is build-ready. See
+[GitHub Actions](https://github.com/n22if799/RAIF-iOS-Rebuild/actions).
+
+The earlier extracted IPA under `extracted/` is retained as a reference only;
+it is not the source tree used for the new RAIF build.
