@@ -628,7 +628,10 @@ private fun SideControlButton(
 ) {
     Box(
         modifier = Modifier
+            .size(maxOf(48.dp, metrics.playIconSize + 20.dp))
             .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
             .clickable(onClick = onClick)
             .padding(metrics.sideButtonPadding),
         contentAlignment = Alignment.Center,
@@ -655,9 +658,11 @@ internal fun PlayPauseControlButton(
 
     Box(
         modifier = Modifier
+            .size(maxOf(64.dp, metrics.playIconSize + 36.dp))
             .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .padding(metrics.playButtonPadding),
+            .background(MaterialTheme.themePalette.accentBrush())
+            .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (isBuffering) {
