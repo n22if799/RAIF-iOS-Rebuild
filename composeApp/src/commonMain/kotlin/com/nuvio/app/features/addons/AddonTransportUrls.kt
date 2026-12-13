@@ -1,5 +1,7 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.features.usenet.httpUrlOrNull
+
 internal fun addonTransportBaseUrl(manifestUrl: String): String =
     manifestUrl.substringBefore("?").removeSuffix("/manifest.json")
 
@@ -48,3 +50,9 @@ internal fun String.encodeAddonPathSegment(): String =
     }
 
 private const val ADDON_URL_HEX = "0123456789ABCDEF"
+
+/** Accept only valid HTTP(S) add-on manifest URLs without embedded credentials. */
+internal fun isValidAddonManifestUrl(value: String): Boolean {
+    val url = httpUrlOrNull(value) ?: return false
+    return url.user.isNullOrEmpty() && url.password.isNullOrEmpty()
+}
