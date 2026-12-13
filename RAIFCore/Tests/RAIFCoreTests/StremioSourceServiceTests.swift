@@ -79,6 +79,34 @@ final class StremioSourceServiceTests: XCTestCase {
         XCTAssertEqual(result.sources[0].candidate.subtitleLanguages, ["en"])
     }
 
+    func testDiscoversSubtitleTracksAndRejectsUnsafeSubtitleURLs() async throws {
+        struct SubtitleFetcher: StremioAddonFetching {
+            let manifest: StremioAddonManifest
+            func fetchManifest(at url: URL) async throws -> StremioAddonManifest { manifest }
+            func fetchStreams(manifestURL: URL, type: String, id: String) async throws -> [StremioStreamDescriptor] { [] }
+            func fetchSubtitles(manifestURL: URL, type: String, id: String) async throws -> [StremioSubtitleDescriptor] {
+                [
+                    StremioSubtitleDescriptor(id: "ar-1", url: "https://subs.example/ar.vtt", lang: "ara"),
+                    StremioSubtitleDescriptor(id: "bad", url: "https://user:pass@subs.example/bad.vtt", lang: "eng")
+                ]
+            }
+        }
+        let json = #"{\"id\":\"org.subs.addon\",\"version\":\"1\",\"name\":\"Subs\",\"resources\":[\"subtitles\"]}"#
+        let manifest = try StremioAddonValidator.decodeManifest(Data(json.utf8))
+        let suite = "raif-subtitle-service-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StremioSourceService(client: SubtitleFetcher(manifest: manifest),
+                                           preferencesStore: SourcePreferencesStore(defaults: defaults, namespace: suite))
+        let result = await service.discoverSubtitles(type: "movie", id: "tt123", from: [
+            StremioAddonInstall(manifestURL: URL(string: "https://addon.example/manifest.json")!)
+        ])
+        XCTAssertTrue(result.failures.isEmpty)
+        XCTAssertEqual(result.subtitles.count, 1)
+        XCTAssertEqual(result.subtitles.first?.subtitle.lang, "ara")
+        XCTAssertEqual(result.subtitles.first?.subtitle.downloadURL?.absoluteString, "https://subs.example/ar.vtt")
+    }
+
     func testReportsAddonFailuresWithoutDiscardingSuccessfulSources() async throws {
         struct PartialFetcher: StremioAddonFetching {
             let manifest: StremioAddonManifest
