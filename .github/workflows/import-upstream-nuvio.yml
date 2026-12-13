@@ -29,7 +29,7 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse --branch cmp-rewrite https://github.com/NuvioMedia/NuvioMobile.git upstream
           cd upstream
-          git sparse-checkout set composeApp iosApp gradle gradlew build.gradle.kts settings.gradle.kts gradle.properties scripts native vendor assets testFixtures MPVKit .gitmodules LICENSE
+          git sparse-checkout set composeApp iosApp gradle scripts native vendor assets testFixtures MPVKit
           git submodule update --init --depth 1 MPVKit
 
       - name: Import buildable app source without overwriting RAIF work
