@@ -120,7 +120,7 @@ object StreamParser {
 
     private fun JsonObject.intList(name: String): List<Int> =
         (this[name] as? JsonArray)
-            ?.mapNotNull { it.jsonPrimitive.intOrNull }
+            ?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }
             .orEmpty()
 
     private fun JsonObject.stringMap(): Map<String, String> =
