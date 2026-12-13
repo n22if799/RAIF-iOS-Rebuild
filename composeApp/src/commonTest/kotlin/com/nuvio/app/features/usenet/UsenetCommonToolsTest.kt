@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /** The platform-independent readers that replaced the JVM's for indexer answers. */
 class UsenetCommonToolsTest {
-    @Test fun `xml elements, attributes and text are read as DOM reads them`() {
+    @Test fun xmlElementsAttributesAndTextMatchDomBehavior() {
         val root = UsenetXml.parse(
             "\uFEFF" + """<?xml version="1.0" encoding="UTF-8"?>
             <!-- an indexer answer -->
@@ -37,14 +37,14 @@ class UsenetCommonToolsTest {
         assertEquals(2, item.elementsLocallyNamed("title").size)
     }
 
-    @Test fun `malformed xml and document types are rejected`() {
+    @Test fun malformedXmlAndDocumentTypesAreRejected() {
         for (xml in listOf("", "<a>", "<a></b>", "<a/><b/>", "text<a/>", "<a x=1/>", "<a>&unknown;</a>", "<!DOCTYPE a><a/>",
             "<a><![CDATA[x</a>", "<a b=\"<\"/>")) {
             assertFailsWith<IllegalArgumentException>(xml) { UsenetXml.parse(xml) }
         }
     }
 
-    @Test fun `dates are read as RFC 1123, ISO 8601 or epoch counts`() {
+    @Test fun datesSupportRfc1123Iso8601AndEpochCounts() {
         assertEquals(1_763_738_648_000, NewznabDates.parse("Fri, 21 Nov 2025 15:24:08 +0000"))
         assertEquals(1_763_738_648_000, NewznabDates.parse("21 Nov 2025 16:24:08 +0100"))
         assertEquals(1_763_738_640_000, NewznabDates.parse("Fri, 21 Nov 2025 15:24 GMT"))
@@ -57,7 +57,7 @@ class UsenetCommonToolsTest {
         assertNull(NewznabDates.parse("Fri, 21 Nov 2025 15:24:08 EST"))
     }
 
-    @Test fun `air dates are read as calendar days at UTC midnight`() {
+    @Test fun airDatesUseUtcCalendarDays() {
         assertEquals(1_763_683_200_000, NewznabDates.day("2025-11-21"))
         assertEquals(951_782_400_000, NewznabDates.day("2000-02-29"))
         assertNull(NewznabDates.day("2025-02-29"))
@@ -66,7 +66,7 @@ class UsenetCommonToolsTest {
         assertNull(NewznabDates.day(""))
     }
 
-    @Test fun `links resolve against the endpoint as RFC 3986 does`() {
+    @Test fun linksResolveAgainstEndpointUsingRfc3986() {
         val base = httpUrlOrNull("https://indexer.test/api/v1?apikey=k&t=search")!!
         assertEquals("https://other.test/get?id=1", base.resolveLink("https://other.test/get?id=1"))
         assertEquals("https://indexer.test/getnzb/1.nzb?i=2", base.resolveLink("/getnzb/1.nzb?i=2"))
@@ -78,7 +78,7 @@ class UsenetCommonToolsTest {
         assertNull(base.resolveLink("javascript:alert(1)"))
     }
 
-    @Test fun `only http urls with valid hosts are accepted`() {
+    @Test fun onlyHttpUrlsWithValidHostsAreAccepted() {
         assertEquals("http://prowlarr.local:9696/1/api", httpUrlOrNull(" http://prowlarr.local:9696/1/api ").toString())
         assertEquals("https://[::1]/api", httpUrlOrNull("https://[::1]/api").toString())
         for (bad in listOf("", "indexer.test/api", "ftp://indexer.test", "https://", "https://bad host/", "https://a..b/", "https://x.test:99999/")) {
@@ -86,7 +86,7 @@ class UsenetCommonToolsTest {
         }
     }
 
-    @Test fun `provider accounts are named by host, port and username`() {
+    @Test fun providerAccountsUseHostPortAndUsername() {
         val provider = UsenetProvider(host = "News.Example.com", port = 563, username = "me+you@x", password = "secret:1")
         assertEquals("news.example.com:563\nme+you@x", providerAccount(provider.serverUrl()))
         assertEquals("[::1]:119\n", providerAccount(UsenetProvider(host = "::1", port = 119, tls = false).serverUrl()))
@@ -96,7 +96,7 @@ class UsenetCommonToolsTest {
         assertNull(providerAccount(null))
     }
 
-    @Test fun `decimals are written as the root locale writes them`() {
+    @Test fun decimalsUseRootLocaleFormatting() {
         assertEquals("1.50", formatDecimal(1.5, 2))
         assertEquals("0.00", formatDecimal(0.0, 2))
         assertEquals("1.23", formatDecimal(1.234, 2))
@@ -106,7 +106,7 @@ class UsenetCommonToolsTest {
         assertEquals("-1", formatDecimal(-0.5, 0))
     }
 
-    @Test fun `the lru map keeps the most recently used entries`() {
+    @Test fun lruMapKeepsMostRecentlyUsedEntries() {
         val map = LruMap<String, Int>(2)
         map["a"] = 1
         map["b"] = 2
@@ -118,7 +118,7 @@ class UsenetCommonToolsTest {
         assertEquals(2, map.size)
     }
 
-    @Test fun `user patterns reject lookaround and backreferences`() {
+    @Test fun userPatternsRejectLookaroundAndBackreferences() {
         assertTrue(isValidRankingPattern("(?:x26[45]|hevc)"))
         for (pattern in listOf("(?=x)", "(?!x)", "(?<=x)", "(?<!x)", "(a)\\1", "(", "a++")) {
             assertTrue(!isValidRankingPattern(pattern), pattern)
