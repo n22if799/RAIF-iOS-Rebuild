@@ -1,0 +1,101 @@
+import Foundation
+
+public struct StremioAddonInstall: Equatable, Sendable {
+    public let manifestURL: URL
+    public init(manifestURL: URL) { self.manifestURL = manifestURL }
+}
+
+public struct RankedStremioSource: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let addon: StremioAddonManifest
+    public let stream: StremioStreamDescriptor
+    public let ranking: RankedSource
+    public var candidate: StreamCandidate { ranking.candidate }
+}
+
+public struct StremioAddonFailure: Equatable, Sendable {
+    public let manifestURL: URL
+    public let message: String
+}
+
+public struct StremioSourceDiscoveryResult: Equatable, Sendable {
+    public let sources: [RankedStremioSource]
+    public let failures: [StremioAddonFailure]
+    public var isEmpty: Bool { sources.isEmpty }
+}
+
+/// Coordinates manifest validation, stream retrieval, playable-link parsing and
+/// preference-based ranking. The app's player must still consume the selected link.
+public final class StremioSourceService: @unchecked Sendable {
+    private let client: StremioAddonClient
+    private let preferencesStore: SourcePreferencesStore
+
+    public init(client: StremioAddonClient = StremioAddonClient(),
+                preferencesStore: SourcePreferencesStore = SourcePreferencesStore()) {
+        self.client = client
+        self.preferencesStore = preferencesStore
+    }
+
+    public func discover(type: String, id: String, from addons: [StremioAddonInstall],
+                         contentID: String? = nil) async -> StremioSourceDiscoveryResult {
+        let preferences = preferencesStore.preferences(for: contentID)
+        var candidates: [(addon: StremioAddonManifest, stream: StremioStreamDescriptor, candidate: StreamCandidate)] = []
+        var failures: [StremioAddonFailure] = []
+
+        // Sequential requests keep the number of simultaneous third-party requests bounded.
+        for install in addons {
+            do {
+                let manifest = try await client.fetchManifest(at: install.manifestURL)
+                guard manifest.canHandleStream(type: type, id: id) else { continue }
+                let streams = try await client.fetchStreams(manifestURL: install.manifestURL, type: type, id: id)
+                for (index, stream) in streams.enumerated() {
+                    guard let link = stream.playableLink else { continue }
+                    let kind: SourceKind
+                    let playableURL: URL?
+                    switch link {
+                    case .direct(let url):
+                        kind = .direct
+                        playableURL = url
+                    case .magnet:
+                        kind = .torrent
+                        playableURL = nil
+                    case .unsupported:
+                        continue
+                    }
+                    let title = stream.title ?? stream.name ?? manifest.name
+                    let candidate = StreamCandidate(
+                        id: "\(manifest.id):\(index)",
+                        title: title,
+                        sourceName: stream.name ?? manifest.name,
+                        url: playableURL,
+                        kind: kind,
+                        quality: Self.quality(in: [title, stream.description, stream.behaviorHints?.filename].compactMap { $0 }.joined(separator: " "))
+                    )
+                    candidates.append((manifest, stream, candidate))
+                }
+            } catch {
+                failures.append(StremioAddonFailure(manifestURL: install.manifestURL,
+                                                    message: String(describing: error)))
+            }
+        }
+
+        let ranked = SourceMatcher.rank(candidates.map(\.candidate), for: preferences)
+        let byID = Dictionary(uniqueKeysWithValues: candidates.map { ($0.candidate.id, $0) })
+        let results = ranked.compactMap { item -> RankedStremioSource? in
+            guard let source = byID[item.candidate.id] else { return nil }
+            return RankedStremioSource(id: item.candidate.id, addon: source.addon,
+                                       stream: source.stream, ranking: item)
+        }
+        return StremioSourceDiscoveryResult(sources: results, failures: failures)
+    }
+
+    private static func quality(in text: String) -> VideoQuality {
+        let normalized = text.lowercased()
+        if normalized.contains("2160p") || normalized.contains("4k") || normalized.contains("uhd") { return .p2160 }
+        if normalized.contains("1440p") || normalized.contains("2k") { return .p1440 }
+        if normalized.contains("1080p") || normalized.contains("fhd") { return .p1080 }
+        if normalized.contains("720p") || normalized.contains("hd") { return .p720 }
+        if normalized.contains("480p") { return .p480 }
+        return .unknown
+    }
+}
