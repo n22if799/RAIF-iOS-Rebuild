@@ -5,6 +5,7 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
+import com.nuvio.app.core.time.EpisodeReleaseDatePlatform
 import com.nuvio.app.features.profiles.ProfileRepository
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
@@ -53,6 +54,7 @@ private data class AddonPushItem(
 )
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
+private const val ADDON_AUTO_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1_000L
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
     authState is AuthState.Authenticated && !authState.isAnonymous
@@ -68,6 +70,9 @@ object AddonRepository {
     private var currentProfileId: Int = 1
     private val activeRefreshJobs = AddonRefreshJobs()
     private val pushJobsByProfile = mutableMapOf<Int, Job>()
+    private var builtinSources: List<BuiltinAddonSource> = emptyList()
+    private var lastBuiltinRegistryRefreshAtMs = 0L
+    private var lastManifestRefreshAtMs = 0L
 
     fun initialize() {
         val effectiveProfileId = resolveEffectiveProfileId(ProfileRepository.activeProfileId)
@@ -78,28 +83,30 @@ object AddonRepository {
 
         val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
         val enabledByUrl = loadLocalEnabledStates()
-        log.d { "initialize() — local addon count: ${storedUrls.size}" }
-        if (storedUrls.isEmpty()) return
-
+        val builtinIdByUrl = AddonStorage.loadBuiltinAddonMappings(currentProfileId)
+            .entries.associate { (id, url) -> ensureManifestSuffix(url) to id }
         val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
+
         _uiState.value = AddonsUiState(
             addons = storedUrls.map { manifestUrl ->
-                existingByUrl[manifestUrl].toPendingAddon(
+                val pending = existingByUrl[manifestUrl].toPendingAddon(
                     manifestUrl = manifestUrl,
                     enabled = enabledByUrl[manifestUrl],
                 )
+                val registryId = builtinIdByUrl[manifestUrl]
+                pending.copy(isBuiltIn = registryId != null, registryId = registryId)
             },
         )
 
         storedUrls.forEach { manifestUrl ->
-            val existing = existingByUrl[manifestUrl]
             val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == manifestUrl }
-            if (addon?.enabled == true && (existing == null || (addon.manifest == null && !addon.isRefreshing))) {
-                refreshAddon(manifestUrl)
+            if (addon?.enabled == true && addon.manifest == null && !addon.isRefreshing) {
+                refreshAddon(manifestUrl, forceRefresh = true)
             }
         }
+        lastManifestRefreshAtMs = EpisodeReleaseDatePlatform.nowEpochMs()
+        scope.launch { refreshBuiltinRegistry(force = true) }
     }
-
     fun onProfileChanged(profileId: Int) {
         val effectiveProfileId = resolveEffectiveProfileId(profileId)
         if (effectiveProfileId == currentProfileId && initialized) return
@@ -107,6 +114,7 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         initialized = false
         _uiState.value = AddonsUiState()
+        scope.launch { refreshBuiltinRegistry(force = true) }
     }
 
     fun clearLocalState() {
@@ -116,6 +124,8 @@ object AddonRepository {
         currentProfileId = 1
         initialized = false
         _uiState.value = AddonsUiState()
+        lastManifestRefreshAtMs = 0L
+        lastBuiltinRegistryRefreshAtMs = 0L
     }
 
     suspend fun pullFromServer(profileId: Int) {
@@ -152,6 +162,8 @@ object AddonRepository {
                     )
                 },
             )
+            restoreBuiltinRegistryIds()
+            if (builtinSources.isNotEmpty()) applyBuiltinSources(builtinSources)
             persist()
             urls.forEach { url ->
                 val existing = existingByUrl[url]
@@ -251,6 +263,7 @@ object AddonRepository {
 
     fun removeAddon(manifestUrl: String) {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
+        if (_uiState.value.addons.any { it.manifestUrl == manifestUrl && it.isBuiltIn }) return
         log.i { "removeAddon() — $manifestUrl" }
         var changed = false
         _uiState.update { current ->
@@ -313,6 +326,68 @@ object AddonRepository {
         }
     }
 
+    fun refreshAllIfStale() {
+        val now = EpisodeReleaseDatePlatform.nowEpochMs()
+        if (lastBuiltinRegistryRefreshAtMs == 0L ||
+            now - lastBuiltinRegistryRefreshAtMs >= ADDON_AUTO_REFRESH_INTERVAL_MS
+        ) {
+            scope.launch { refreshBuiltinRegistry(force = false) }
+        }
+        if (lastManifestRefreshAtMs == 0L ||
+            now - lastManifestRefreshAtMs >= ADDON_AUTO_REFRESH_INTERVAL_MS
+        ) {
+            lastManifestRefreshAtMs = now
+            refreshAll()
+        }
+    }
+
+    private suspend fun refreshBuiltinRegistry(force: Boolean) {
+        val now = EpisodeReleaseDatePlatform.nowEpochMs()
+        if (!force && lastBuiltinRegistryRefreshAtMs != 0L &&
+            now - lastBuiltinRegistryRefreshAtMs < ADDON_AUTO_REFRESH_INTERVAL_MS
+        ) return
+
+        val sources = try {
+            BuiltinAddonRegistry.fetchRemote()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            log.w(error) { "Built-in source registry refresh failed; using bundled fallback" }
+            BuiltinAddonRegistry.fallbackSources
+        }
+        if (sources.isEmpty()) return
+
+        builtinSources = sources
+        applyBuiltinSources(sources)
+        lastBuiltinRegistryRefreshAtMs = now
+    }
+
+    private fun applyBuiltinSources(sources: List<BuiltinAddonSource>) {
+        val merged = mergeBuiltinAddonSources(_uiState.value.addons, sources)
+        _uiState.value = AddonsUiState(addons = merged)
+        AddonStorage.saveBuiltinAddonMappings(
+            currentProfileId,
+            sources.associate { it.id to it.manifestUrl },
+        )
+        persist()
+        pushToServer()
+
+        merged.filter { it.isBuiltIn && it.manifest == null && !it.isRefreshing }
+            .forEach { addon -> refreshAddon(addon.manifestUrl, forceRefresh = true) }
+    }
+
+    private fun restoreBuiltinRegistryIds() {
+        val idByUrl = AddonStorage.loadBuiltinAddonMappings(currentProfileId)
+            .entries.associate { (id, url) -> ensureManifestSuffix(url) to id }
+        _uiState.update { current ->
+            current.copy(
+                addons = current.addons.map { addon ->
+                    val registryId = idByUrl[addon.manifestUrl]
+                    addon.copy(isBuiltIn = registryId != null, registryId = registryId)
+                },
+            )
+        }
+    }
     fun refreshAll() {
         _uiState.value.addons.filter { it.enabled }.distinctBy { it.manifestUrl }.forEach { addon ->
             refreshAddon(
