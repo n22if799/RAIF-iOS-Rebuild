@@ -12,7 +12,7 @@ for (const source of registry.sources) {
   assert.ok(!ids.has(source.id), `duplicate source id: ${source.id}`);
   ids.add(source.id);
   assert.ok(source.name && typeof source.name === "string", `${source.id}: name is required`);
-  assert.ok(["catalog", "subtitles", "torrent", "streams"].includes(source.category),
+  assert.ok(["catalog", "subtitles", "torrent", "streams", "live_tv"].includes(source.category),
     `${source.id}: unsupported category`);
   assert.equal(typeof source.enabledByDefault, "boolean",
     `${source.id}: enabledByDefault must be boolean`);
