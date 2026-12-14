@@ -5,7 +5,7 @@
 | Source | Purpose | Registry state | What is verified |
 |---|---|---:|---|
 | Cinemeta | Movie/series metadata and catalogs | Enabled | Manifest previously returned valid Stremio JSON |
-| Anime Kitsu | Anime catalogs/metadata | Enabled | Manifest previously returned valid Stremio JSON |
+| Anime Kitsu | Anime catalogs/metadata | Removed | Not required for RAIF |
 | OpenSubtitles v3 | Subtitles | Enabled | Manifest previously returned valid Stremio JSON |
 | Torrentio | Stremio stream resolver (torrent/debrid sources) | Enabled | Manifest previously returned a `stream` resource; P2P playback is not verified |
 | IPTV Nexus | Live TV + openly licensed VOD | Enabled | Repository documents the hosted manifest and `tv` catalog/meta/stream implementation; endpoint still needs app-side smoke testing |
@@ -32,7 +32,7 @@ These are not all plug-and-play dependencies. Self-hosted projects require a ser
 
 ## Verification
 
-- The JSON registry was fetched back from GitHub after the changes and contains six unique sources.
+- The JSON registry was fetched back from GitHub after the changes and contains five unique sources.
 - The validator now accepts the `live_tv` category in addition to the existing categories.
 - GitHub Actions returned no workflow runs for the latest commit when queried; do not treat CI as passed.
 - No live playback test or newly built IPA is claimed.
