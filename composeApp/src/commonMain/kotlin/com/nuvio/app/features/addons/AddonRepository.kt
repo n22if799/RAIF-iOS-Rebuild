@@ -100,7 +100,7 @@ object AddonRepository {
 
         storedUrls.forEach { manifestUrl ->
             val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == manifestUrl }
-            if (addon?.enabled == true && addon.manifest == null && !addon.isRefreshing) {
+            if (addon?.enabled == true && addon.manifest == null) {
                 refreshAddon(manifestUrl, forceRefresh = true)
             }
         }
@@ -347,8 +347,9 @@ object AddonRepository {
             now - lastBuiltinRegistryRefreshAtMs < ADDON_AUTO_REFRESH_INTERVAL_MS
         ) return
 
+        var remoteRegistryLoaded = false
         val sources = try {
-            BuiltinAddonRegistry.fetchRemote()
+            BuiltinAddonRegistry.fetchRemote().also { remoteRegistryLoaded = true }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -359,7 +360,7 @@ object AddonRepository {
 
         builtinSources = sources
         applyBuiltinSources(sources)
-        lastBuiltinRegistryRefreshAtMs = now
+        lastBuiltinRegistryRefreshAtMs = if (remoteRegistryLoaded) now else 0L
     }
 
     private fun applyBuiltinSources(sources: List<BuiltinAddonSource>) {
@@ -372,7 +373,7 @@ object AddonRepository {
         persist()
         pushToServer()
 
-        merged.filter { it.isBuiltIn && it.manifest == null && !it.isRefreshing }
+        merged.filter { it.isBuiltIn && it.manifest == null }
             .forEach { addon -> refreshAddon(addon.manifestUrl, forceRefresh = true) }
     }
 
