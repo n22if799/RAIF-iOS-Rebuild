@@ -334,6 +334,7 @@ final class MPVPlayerViewController: UIViewController {
     private var recentPlaybackLogs: [String] = []
     private var activeRequestHeaders: [String: String] = [:]
     private var preferredAudioLanguages: [String] = []
+    private var shouldResumeAfterBackground = false
 
     // Cached track lists
     var audioTracks: [TrackInfo] = []
@@ -632,6 +633,9 @@ final class MPVPlayerViewController: UIViewController {
     @objc private func enterBackground() {
         guard mpv != nil else { return }
         if pictureInPictureController?.enteredBackground() == true { return }
+        // Preserve the user's intent: returning to the app must not resume a
+        // video that was already paused before the app entered the background.
+        shouldResumeAfterBackground = isPlayerPlaying
         pauseBackgroundPlayback()
     }
 
@@ -647,9 +651,14 @@ final class MPVPlayerViewController: UIViewController {
     @objc private func enterForeground() {
         guard mpv != nil else { return }
         let wasInPictureInPicture = pictureInPictureController?.enteredForeground() == true
-        if wasInPictureInPicture { return }
+        if wasInPictureInPicture {
+            shouldResumeAfterBackground = false
+            return
+        }
         restoreBackgroundVideo()
-        playPlayback()
+        let shouldResume = shouldResumeAfterBackground
+        shouldResumeAfterBackground = false
+        if shouldResume { playPlayback() }
     }
 
     // MARK: - Playback API
