@@ -241,9 +241,20 @@ class P2pStreamingException(message: String) : Exception(message)
 
 internal const val P2pMetadataTimeoutMs = 60_000L
 
-internal suspend fun <T : Any> withP2pMetadataTimeout(block: suspend () -> T): T =
+/**
+ * Bounds native engine operations that wait for asynchronous events.
+ * withTimeoutOrNull returns null only for this timeout and still propagates
+ * cancellation from the caller.
+ */
+internal suspend fun <T : Any> withP2pOperationTimeout(
+    operation: String,
+    block: suspend () -> T,
+): T =
     withTimeoutOrNull(P2pMetadataTimeoutMs) { block() }
-        ?: throw P2pStreamingException("Torrent metadata did not arrive in time")
+        ?: throw P2pStreamingException("$operation did not complete in time")
+
+internal suspend fun <T : Any> withP2pMetadataTimeout(block: suspend () -> T): T =
+    withP2pOperationTimeout("Torrent metadata", block)
 
 data class P2pDownloadStream(
     val id: String,
