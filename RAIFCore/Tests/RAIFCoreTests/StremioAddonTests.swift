@@ -43,6 +43,16 @@ final class StremioAddonTests: XCTestCase {
         let stream = try JSONDecoder().decode(StremioStreamDescriptor.self, from: Data(json.utf8))
         XCTAssertNil(stream.playableLink)
     }
+    func testParsesBitTorrentV2InfoHashAndMagnetLinks() throws {
+        let v2Hash = String(repeating: "a", count: 64)
+        let descriptorJSON = #"{"infoHash":"\#(v2Hash)"}"#
+        let descriptor = try JSONDecoder().decode(StremioStreamDescriptor.self, from: Data(descriptorJSON.utf8))
+        XCTAssertEqual(descriptor.playableLink, .magnet(infoHash: v2Hash, displayName: nil))
+
+        let magnet = StremioStreamLink.parse("magnet:?xt=urn:btmh:1220\(v2Hash)&dn=V2")
+        XCTAssertEqual(magnet, .magnet(infoHash: v2Hash, displayName: "V2"))
+    }
+
     func testParsesDirectAndMagnetLinks() {
         XCTAssertEqual(StremioStreamLink.parse("https://cdn.example/video.m3u8"), .direct(URL(string: "https://cdn.example/video.m3u8")!))
         XCTAssertEqual(StremioStreamLink.parse("magnet:?xt=urn:btih:0123456789012345678901234567890123456789&dn=Movie"), .magnet(infoHash: "0123456789012345678901234567890123456789", displayName: "Movie"))
