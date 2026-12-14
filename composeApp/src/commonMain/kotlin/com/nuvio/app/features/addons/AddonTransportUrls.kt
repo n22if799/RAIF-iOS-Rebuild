@@ -65,7 +65,7 @@ internal fun String.encodeAddonExtraPathSegment(): String {
     if (this == "." || this == "..") return encodeAddonPathSegment()
     return buildString {
         var index = 0
-        while (index < length) {
+        while (index < this@encodeAddonExtraPathSegment.length) {
             val char = this@encodeAddonExtraPathSegment[index]
             val isAsciiSafe = char in 'a'..'z' || char in 'A'..'Z' ||
                 char in '0'..'9' || char == '-' || char == '_' ||
@@ -74,22 +74,34 @@ internal fun String.encodeAddonExtraPathSegment(): String {
                 append(char)
                 index++
             } else if (
-                char == '%' && index + 2 < length &&
+                char == '%' && index + 2 < this@encodeAddonExtraPathSegment.length &&
                 this@encodeAddonExtraPathSegment[index + 1].isHexDigit() &&
                 this@encodeAddonExtraPathSegment[index + 2].isHexDigit()
             ) {
+                // Keep valid percent escapes produced by Stremio extra-value encoding.
                 append('%')
                 append(this@encodeAddonExtraPathSegment[index + 1])
                 append(this@encodeAddonExtraPathSegment[index + 2])
                 index += 3
             } else {
-                char.toString().encodeToByteArray().forEach { byte ->
+                // Encode a complete UTF-16 code point so supplementary Unicode
+                // characters (for example emoji) are not replaced as lone surrogates.
+                val isHighSurrogate = char in '\uD800'..'\uDBFF'
+                val hasPair = isHighSurrogate &&
+                    index + 1 < this@encodeAddonExtraPathSegment.length &&
+                    this@encodeAddonExtraPathSegment[index + 1] in '\uDC00'..'\uDFFF'
+                val piece = if (hasPair) {
+                    this@encodeAddonExtraPathSegment.substring(index, index + 2)
+                } else {
+                    char.toString()
+                }
+                piece.encodeToByteArray().forEach { byte ->
                     val value = byte.toInt() and 0xFF
                     append('%')
                     append(ADDON_URL_HEX[value shr 4])
                     append(ADDON_URL_HEX[value and 0x0F])
                 }
-                index++
+                index += if (hasPair) 2 else 1
             }
         }
     }
