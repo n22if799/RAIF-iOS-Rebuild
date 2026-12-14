@@ -34,6 +34,7 @@ actual object AddonStorage {
     private const val preferencesName = "nuvio_addons"
     private const val addonUrlsKey = "installed_manifest_urls"
     private const val addonEnabledStatesKey = "installed_manifest_enabled_states"
+    private const val builtinAddonMappingsKey = "builtin_addon_registry_mappings"
 
     private var preferences: SharedPreferences? = null
 
@@ -74,6 +75,30 @@ actual object AddonStorage {
             ?.putString("${addonEnabledStatesKey}_$profileId", payload)
             ?.apply()
     }
+
+    actual fun loadBuiltinAddonMappings(profileId: Int): Map<String, String> =
+        preferences
+            ?.getString("${builtinAddonMappingsKey}_$profileId", null)
+            .orEmpty()
+            .lineSequence()
+            .mapNotNull(::parseBuiltinAddonMappingLine)
+            .toMap()
+
+    actual fun saveBuiltinAddonMappings(profileId: Int, mappings: Map<String, String>) {
+        val payload = mappings.entries.joinToString(separator = "\n") { (id, url) ->
+            "$id\t$url"
+        }
+        preferences
+            ?.edit()
+            ?.putString("${builtinAddonMappingsKey}_$profileId", payload)
+            ?.apply()
+    }
+}
+
+private fun parseBuiltinAddonMappingLine(line: String): Pair<String, String>? {
+    val id = line.substringBefore("\t").trim().takeIf { it.isNotEmpty() } ?: return null
+    val url = line.substringAfter("\t", "").trim().takeIf { it.isNotEmpty() } ?: return null
+    return id to url
 }
 
 private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {
