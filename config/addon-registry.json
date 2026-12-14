@@ -10,13 +10,6 @@
       "enabledByDefault": true
     },
     {
-      "id": "stremio-anime-kitsu",
-      "name": "Anime Kitsu",
-      "manifestUrl": "https://anime-kitsu.strem.fun/manifest.json",
-      "category": "catalog",
-      "enabledByDefault": true
-    },
-    {
       "id": "stremio-opensubtitles-v3",
       "name": "OpenSubtitles v3",
       "manifestUrl": "https://opensubtitles-v3.strem.io/manifest.json",
