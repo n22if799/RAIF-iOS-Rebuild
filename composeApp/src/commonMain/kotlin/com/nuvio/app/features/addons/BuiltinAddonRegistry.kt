@@ -18,7 +18,7 @@ internal data class BuiltinAddonSource(
 
 internal object BuiltinAddonRegistry {
     const val REMOTE_URL =
-        "https://raw.githubusercontent.com/n22if799/RAIF-iOS-Rebuild/raif/upstream-base/config/addon-registry.json"
+        "https://raw.githubusercontent.com/n22if799/RAIF-iOS-Rebuild/main/config/addon-registry.json"
 
     val fallbackSources = listOf(
         BuiltinAddonSource("stremio-cinemeta", "Cinemeta", "https://v3-cinemeta.strem.io/manifest.json", "catalog", true),
