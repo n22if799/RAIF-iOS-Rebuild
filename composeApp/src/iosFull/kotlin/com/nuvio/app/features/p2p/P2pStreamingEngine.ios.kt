@@ -163,17 +163,21 @@ actual object P2pStreamingEngine {
             val torrentId = if (canonicalHash in knownTorrentIds) {
                 canonicalHash
             } else {
-                addMagnet(activeEngine, magnet).also(knownTorrentIds::add)
+                withP2pMetadataTimeout {
+                    addMagnet(activeEngine, magnet)
+                }.also(knownTorrentIds::add)
             }
             currentCoroutineContext().ensureActive()
 
             phase = "prepare_stream"
-            val stream = prepareStream(
-                activeEngine,
-                torrentId,
-                request.fileIdx,
-                request.filename,
-            )
+            val stream = withP2pOperationTimeout("Torrent stream preparation") {
+                prepareStream(
+                    activeEngine,
+                    torrentId,
+                    request.fileIdx,
+                    request.filename,
+                )
+            }
             preparedStream = stream
             currentCoroutineContext().ensureActive()
             currentTorrentId = torrentId
@@ -248,13 +252,15 @@ actual object P2pStreamingEngine {
                         )
                     }.also(knownTorrentIds::add)
                 }
-                val stream = prepareStream(
-                    activeEngine,
-                    torrentId,
-                    request.fileIdx,
-                    request.filename,
-                    NUVIO_ENGINE_STREAM_FLAG_VERIFIED_ONLY,
-                )
+                val stream = withP2pOperationTimeout("Torrent download stream preparation") {
+                    prepareStream(
+                        activeEngine,
+                        torrentId,
+                        request.fileIdx,
+                        request.filename,
+                        NUVIO_ENGINE_STREAM_FLAG_VERIFIED_ONLY,
+                    )
+                }
                 downloadStreamIds += stream.id
                 P2pDownloadStream(id = stream.id, url = stream.url)
             }
