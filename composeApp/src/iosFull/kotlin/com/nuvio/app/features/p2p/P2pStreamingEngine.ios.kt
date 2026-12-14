@@ -510,7 +510,9 @@ actual object P2pStreamingEngine {
             checkStatus(nuvio_engine_stop_stream(activeEngine, streamId, output.ptr))
             output.value
         }
-        awaitEvent(activeEngine, requestId, NUVIO_ENGINE_EVENT_STREAM_STOPPED)
+        withP2pOperationTimeout("Stopping torrent stream") {
+            awaitEvent(activeEngine, requestId, NUVIO_ENGINE_EVENT_STREAM_STOPPED)
+        }
     }
 
     private suspend fun reclaimDiskCache(activeEngine: CPointer<nuvio_engine>) {
@@ -519,7 +521,9 @@ actual object P2pStreamingEngine {
             checkStatus(nuvio_engine_reclaim_disk_cache(activeEngine, 0uL, output.ptr))
             output.value
         }
-        awaitEvent(activeEngine, requestId, NUVIO_ENGINE_EVENT_DISK_CACHE_RECLAIMED)
+        withP2pOperationTimeout("Clearing torrent cache") {
+            awaitEvent(activeEngine, requestId, NUVIO_ENGINE_EVENT_DISK_CACHE_RECLAIMED)
+        }
     }
 
     private suspend fun awaitEvent(
