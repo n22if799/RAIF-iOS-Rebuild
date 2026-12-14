@@ -17,6 +17,23 @@ class P2pMagnetTest {
         assertTrue(magnet.endsWith("udp%3A%2F%2Ftracker.example%3A80%2Fannounce%3Fkey%3Dhello%20world"))
     }
 
+
+    @Test
+    fun base32V1HashIsConvertedToCanonicalHexBeforeBuildingMagnet() {
+        val base32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        val expectedHex = "00443214c74254b635cf84653a56d7c675be77df"
+
+        assertEquals(expectedHex, canonicalP2pInfoHash(base32))
+        assertTrue(buildP2pMagnetUri(base32, emptyList()).contains("xt=urn:btih:$expectedHex"))
+    }
+
+    @Test
+    fun invalidBase32V1HashIsRejected() {
+        assertFailsWith<IllegalArgumentException> {
+            canonicalP2pInfoHash("A".repeat(31) + "0")
+        }
+    }
+
     @Test
     fun v2HashUsesMultihashTopic() {
         val hash = "a".repeat(64)
