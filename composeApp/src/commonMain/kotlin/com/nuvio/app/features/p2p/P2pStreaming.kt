@@ -171,12 +171,51 @@ data class P2pStreamRequest(
 )
 
 internal fun canonicalP2pInfoHash(infoHash: String): String {
-    val canonical = infoHash.trim().lowercase()
+    val trimmed = infoHash.trim()
+    if (
+        trimmed.length == 32 &&
+        trimmed.all { it.uppercaseChar() in 'A'..'Z' || it in '2'..'7' }
+    ) {
+        return decodeP2pBase32InfoHash(trimmed)
+    }
+
+    val canonical = trimmed.lowercase()
     require((canonical.length == 40 || canonical.length == 64) &&
         canonical.all { it in '0'..'9' || it in 'a'..'f' }) {
-        "Torrent info hash must be 40 or 64 hexadecimal characters"
+        "Torrent info hash must be 40 or 64 hexadecimal characters, or 32 base32 characters"
     }
     return canonical
+}
+
+/** Converts a 32-character base32 BitTorrent v1 hash into its 40-character hex form. */
+private fun decodeP2pBase32InfoHash(value: String): String {
+    const val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+    const val hex = "0123456789abcdef"
+    val bytes = ArrayList<Int>(20)
+    var buffer = 0
+    var bitsAvailable = 0
+
+    value.forEach { character ->
+        val digit = alphabet.indexOf(character.uppercaseChar())
+        require(digit >= 0) { "Torrent info hash contains an invalid base32 character" }
+        buffer = (buffer shl 5) or digit
+        bitsAvailable += 5
+        if (bitsAvailable >= 8) {
+            bitsAvailable -= 8
+            bytes += (buffer shr bitsAvailable) and 0xFF
+            buffer = buffer and ((1 shl bitsAvailable) - 1)
+        }
+    }
+
+    require(bytes.size == 20 && bitsAvailable == 0) {
+        "Torrent base32 info hash must decode to exactly 20 bytes"
+    }
+    return buildString(40) {
+        bytes.forEach { byte ->
+            append(hex[byte ushr 4])
+            append(hex[byte and 0x0F])
+        }
+    }
 }
 
 internal fun buildP2pMagnetUri(infoHash: String, trackers: List<String>): String {
