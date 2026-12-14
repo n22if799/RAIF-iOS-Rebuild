@@ -63,6 +63,8 @@ data class ManagedAddon(
     val enabled: Boolean = true,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
+    val isBuiltIn: Boolean = false,
+    val registryId: String? = null,
 ) {
     val isActive: Boolean
         get() = enabled && manifest != null
