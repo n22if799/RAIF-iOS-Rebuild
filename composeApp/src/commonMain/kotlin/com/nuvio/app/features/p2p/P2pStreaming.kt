@@ -189,8 +189,8 @@ internal fun canonicalP2pInfoHash(infoHash: String): String {
 
 /** Converts a 32-character base32 BitTorrent v1 hash into its 40-character hex form. */
 private fun decodeP2pBase32InfoHash(value: String): String {
-    const val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-    const val hex = "0123456789abcdef"
+    val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+    val hex = "0123456789abcdef"
     val bytes = ArrayList<Int>(20)
     var buffer = 0
     var bitsAvailable = 0
