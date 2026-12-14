@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "id": "nuvio-mobile-upstream",
+      "name": "NuvioMobile",
+      "repository": "https://github.com/NuvioMedia/NuvioMobile",
+      "role": "Reference upstream for app architecture, add-on integration and player patterns",
+      "license": "GPL-3.0",
+      "integration": "reference-only; do not copy branding or assume iOS build compatibility"
+    },
+    {
+      "id": "nuvio-streams-addon",
+      "name": "NuvioStreamsAddon",
+      "repository": "https://github.com/tapframe/NuvioStreamsAddon",
+      "role": "Direct HTTP stream addon implementation reference",
+      "license": "MIT",
+      "status": "archived",
+      "integration": "reference-only; public manifest endpoint was not reachable in this check"
+    },
+    {
+      "id": "aiolivetv",
+      "name": "AIOLiveTV",
+      "repository": "https://github.com/mrcanelas/aiolivetv",
+      "role": "Live-TV aggregation, M3U/XMLTV/EPG and external Stremio addon integration",
+      "license": "AGPL-3.0",
+      "integration": "self-hosted service; not a native iOS library"
+    },
+    {
+      "id": "iptv-nexus",
+      "name": "IPTV Nexus",
+      "repository": "https://github.com/dearbulut/iptv",
+      "role": "Free live-TV Stremio addon, stream health metadata, M3U and EPG; openly licensed VOD",
+      "license": "Unlicense",
+      "manifestUrl": "https://dearbulut.github.io/iptv/stremio/manifest.json",
+      "integration": "remote Stremio addon; endpoint smoke test required in RAIF runtime"
+    },
+    {
+      "id": "usa-tv-addon",
+      "name": "USA TV Stremio Addon",
+      "repository": "https://github.com/Speaker300/stremio-addon-iptv-tv",
+      "role": "Curated free US live-TV channels and FAST sources",
+      "integration": "self-hosted Node.js service; not a public hosted manifest"
+    }
+  ]
+}
