@@ -1,0 +1,6 @@
+#include? "Version.xcconfig"
+
+TEAM_ID=
+
+PRODUCT_NAME=RAIF
+PRODUCT_BUNDLE_IDENTIFIER=com.raif.media

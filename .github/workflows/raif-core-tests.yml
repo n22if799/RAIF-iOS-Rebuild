@@ -1,0 +1,41 @@
+name: RAIF Core and Compatibility Tests
+
+concurrency:
+  group: raif-core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [feature/viewer-source-preferences, raif/upstream-base]
+    paths:
+      - "RAIFCore/**"
+      - "tools/**"
+      - "extracted/CINEMAX.app/nuvio-compat.js"
+      - ".github/workflows/raif-core-tests.yml"
+  pull_request:
+    paths:
+      - "RAIFCore/**"
+      - "tools/**"
+      - "extracted/CINEMAX.app/nuvio-compat.js"
+      - ".github/workflows/raif-core-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  swift-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Swift
+        run: swift --version
+      - name: Run RAIFCore unit tests
+        working-directory: RAIFCore
+        run: swift test
+
+  node-compat-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Node
+        run: node --version
+      - name: Test JavaScriptCore compatibility shims
+        run: node tools/nuvio-compat.test.js

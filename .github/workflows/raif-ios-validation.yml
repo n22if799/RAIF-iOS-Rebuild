@@ -1,0 +1,85 @@
+name: RAIF iOS validation and IPA
+
+on:
+  push:
+    branches:
+      - raif/upstream-base
+    paths:
+      - "composeApp/**"
+      - "androidApp/**"
+      - "baselineprofile/**"
+      - "iosApp/**"
+      - "MPVKit/**"
+      - "gradle/**"
+      - "scripts/**"
+      - "settings.gradle.kts"
+      - ".github/workflows/raif-ios-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raif-ios-validation-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-package:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+      NUVIO_GRADLE_JVMARGS: -Xmx4608M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
+      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4608M
+      IOS_CONFIGURATION: Debug
+    steps:
+      - name: Checkout RAIF source
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Verify Apple toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Prepare public iOS engine dependencies
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Create empty CI local properties
+        run: touch local.properties
+
+      - name: Run iOS simulator unit tests
+        run: |
+          env \
+            "ORG_GRADLE_PROJECT_org.gradle.jvmargs=$NUVIO_GRADLE_JVMARGS" \
+            "ORG_GRADLE_PROJECT_kotlin.native.jvmArgs=$NUVIO_KOTLIN_NATIVE_JVMARGS" \
+            ./gradlew :composeApp:iosSimulatorArm64Test
+
+      - name: Build unsigned RAIF IPA
+        run: ./scripts/build-ios-ipa.sh
+
+      - name: Summarize validation
+        if: always()
+        run: |
+          echo "## RAIF iOS validation" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [ -d build/ios-ipa ]; then
+            find build/ios-ipa -maxdepth 1 -type f -name '*.ipa' -exec sh -c 'echo "- Artifact: $(basename "$1") ($(du -h "$1" | cut -f1))"' _ {} \; >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: raif-ios-unsigned-debug-${{ github.sha }}
+          path: build/ios-ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 7
