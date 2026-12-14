@@ -210,6 +210,8 @@ object AddonRepository {
             initialized = true
             log.i { "pullFromServer() — applied ${urls.size} addons to state" }
         }.onFailure { e ->
+            // Do not turn structured cancellation into a successful sync completion.
+            if (e is CancellationException) throw e
             log.e(e) { "pullFromServer() — FAILED" }
         }
     }
