@@ -9,6 +9,44 @@ import kotlin.test.assertTrue
 class StreamParserTest {
 
     @Test
+    fun `parse preserves addon size seeders and language metadata`() {
+        val stream = StreamParser.parse(
+            payload = """
+                {
+                  "streams": [{
+                    "url": "https://cdn.example/video.mkv",
+                    "size": 2147483648,
+                    "seeders": 42,
+                    "audioLanguages": ["eng", "ara"],
+                    "subtitleLanguages": ["ara", "eng"]
+                  }]
+                }
+            """.trimIndent(),
+            addonName = "Metadata Addon",
+            addonId = "addon.metadata",
+        ).single()
+
+        assertEquals(2_147_483_648L, stream.size)
+        assertEquals(42, stream.seeders)
+        assertEquals(listOf("eng", "ara"), stream.audioLanguages)
+        assertEquals(listOf("ara", "eng"), stream.subtitleLanguages)
+    }
+
+    @Test
+    fun `parse ignores malformed optional release metadata`() {
+        val stream = StreamParser.parse(
+            payload = """{"streams":[{"url":"https://cdn.example/video.mkv","size":"unknown","seeders":"many","audioLanguages":[1,null],"subtitleLanguages":"ara"}]}""",
+            addonName = "Metadata Addon",
+            addonId = "addon.metadata",
+        ).single()
+
+        assertEquals(null, stream.size)
+        assertEquals(null, stream.seeders)
+        assertTrue(stream.audioLanguages.isEmpty())
+        assertTrue(stream.subtitleLanguages.isEmpty())
+    }
+
+    @Test
     fun `parse keeps bingeGroup and explicit notWebReady`() {
         val streams = StreamParser.parse(
             payload =
