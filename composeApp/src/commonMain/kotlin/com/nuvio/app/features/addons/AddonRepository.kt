@@ -73,6 +73,7 @@ object AddonRepository {
     private var builtinSources: List<BuiltinAddonSource> = emptyList()
     private var lastBuiltinRegistryRefreshAtMs = 0L
     private var lastManifestRefreshAtMs = 0L
+    private var automaticRefreshJob: Job? = null
 
     fun initialize() {
         val effectiveProfileId = resolveEffectiveProfileId(ProfileRepository.activeProfileId)
@@ -106,6 +107,14 @@ object AddonRepository {
         }
         lastManifestRefreshAtMs = EpisodeReleaseDatePlatform.nowEpochMs()
         scope.launch { refreshBuiltinRegistry(force = true) }
+        if (automaticRefreshJob?.isActive != true) {
+            automaticRefreshJob = scope.launch {
+                while (true) {
+                    delay(ADDON_AUTO_REFRESH_INTERVAL_MS)
+                    refreshAllIfStale()
+                }
+            }
+        }
     }
     fun onProfileChanged(profileId: Int) {
         val effectiveProfileId = resolveEffectiveProfileId(profileId)
