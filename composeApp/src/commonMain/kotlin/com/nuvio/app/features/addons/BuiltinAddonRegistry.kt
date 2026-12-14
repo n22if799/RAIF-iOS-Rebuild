@@ -24,9 +24,8 @@ internal object BuiltinAddonRegistry {
         BuiltinAddonSource("stremio-cinemeta", "Cinemeta", "https://v3-cinemeta.strem.io/manifest.json", "catalog", true),
         BuiltinAddonSource("stremio-anime-kitsu", "Anime Kitsu", "https://anime-kitsu.strem.fun/manifest.json", "catalog", true),
         BuiltinAddonSource("stremio-opensubtitles-v3", "OpenSubtitles v3", "https://opensubtitles-v3.strem.io/manifest.json", "subtitles", true),
-        BuiltinAddonSource("stremio-public-domain", "Public Domain Movies", "https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json", "catalog", true),
+        BuiltinAddonSource("stremio-public-domain", "Public Domain Movies", "https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json", "torrent", false),
         BuiltinAddonSource("stremio-torrentio", "Torrentio", "https://torrentio.strem.fun/manifest.json", "torrent", false),
-        BuiltinAddonSource("stremio-torrentclaw", "TorrentClaw", "https://torrentclaw.com/api/stremio/manifest.json", "torrent", false),
     )
 
     suspend fun fetchRemote(): List<BuiltinAddonSource> {
