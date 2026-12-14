@@ -1,0 +1,65 @@
+name: Build RAIF PLUS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "RAIFPlus/**"
+      - "RAIFPlus.xcodeproj/**"
+      - "Info.plist"
+      - ".github/workflows/build-raifplus-ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: xcodebuild -version
+
+      - name: Build RAIF PLUS
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project RAIFPlus.xcodeproj \
+            -scheme RAIFPlus \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          rm -rf Payload RAIFPlus-unsigned.ipa
+          mkdir -p Payload
+          cp -a "$APP" Payload/
+          zip -qry RAIFPlus-unsigned.ipa Payload
+          shasum -a 256 RAIFPlus-unsigned.ipa
+          ls -lh RAIFPlus-unsigned.ipa
+
+      - name: Publish release with the IPA
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="raifplus-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "RAIFPlus-unsigned.ipa" \
+            --title "RAIF PLUS ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned RAIF PLUS build from ${GITHUB_SHA}. Sign it with your own provisioning profile before installing on a device."
+          echo "IPA: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/RAIFPlus-unsigned.ipa"

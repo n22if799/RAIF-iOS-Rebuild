@@ -30,9 +30,21 @@ These are not all plug-and-play dependencies. Self-hosted projects require a ser
 4. **Live TV / EPG:** IPTV Nexus exposes Stremio `tv` catalog/meta/stream resources. The client still needs to support `tv` items and route live stream URLs (including optional proxy headers) to a compatible playback engine. Native EPG requires the client to implement the Stremio EPG behavior.
 5. **Build and install:** this repository does not contain the matching original Swift/Kotlin/Xcode/Gradle project. A source-built, newly signed IPA cannot be produced from the extracted binary alone.
 
+## Live endpoint smoke checks
+
+These were read-only external HTTP requests, not requests made by the RAIF app:
+
+- **Cinemeta:** manifest, movie catalog, and `tt0133093` metadata returned valid Stremio JSON. The catalog request redirected to `cinemeta-catalogs.strem.io`; this confirms that endpoint's redirect, not that RAIF preserves headers or cookies across redirects.
+- **OpenSubtitles v3:** manifest and subtitle lookup for `tt0133093` returned valid JSON with subtitle entries in multiple languages. A subtitle download returned SRT content, which this probe could not inspect or render.
+- **Torrentio:** manifest and `tt0133093` stream lookup returned valid JSON with stream entries. The inspected results were torrent descriptors (`infoHash`), not direct playable URLs; this does not verify the torrent engine or fallback.
+- **IPTV Nexus:** manifest, movie catalog, movie metadata, movie stream, TV catalog, TV metadata, and TV stream routes returned valid JSON. The movie stream is an HTTPS MP4 URL. The TV stream is an HTTP HLS URL and has `behaviorHints.notWebReady: true`; the playlist itself could not be verified because the available fetch tool upgrades HTTP to HTTPS.
+- **Public Domain Movies:** the configured manifest host did not resolve in DNS. The source remains disabled by default.
+
 ## Verification
 
 - The JSON registry was fetched back from GitHub after the changes and contains five unique sources.
-- The validator now accepts the `live_tv` category in addition to the existing categories.
-- GitHub Actions returned no workflow runs for the latest commit when queried; do not treat CI as passed.
-- No live playback test or newly built IPA is claimed.
+- The validator accepts the `live_tv` category in addition to the existing categories.
+- Live endpoint checks above validate provider responses only; they do not test add-on installation or any RAIF runtime path.
+- Headers/Cookies propagation, stream redirect handling, direct HTTP/HTTPS playback, HLS/DASH playback, source failover, subtitle rendering, audio-track switching, and PiP remain unverified. This repository contains an extracted compiled IPA, not the matching app source or an Xcode project, so these require the original source and an iOS build/device run.
+- The extracted app still has CINEMAX bundle identity and Nuvio compatibility naming. Do not modify the extracted executable/bundle as a substitute for a source-level branding change. A clean RAIF release requires the matching source project and a reproducible rebuild.
+- No newly built IPA or full player-runtime test is claimed.

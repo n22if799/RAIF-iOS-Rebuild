@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070a">
+<title>RAIF PLUS</title>
+<link rel="stylesheet" href="design/prototype.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.4" height="14" rx="1.1" fill="currentColor" stroke="none"/><rect x="13.6" y="5" width="3.4" height="14" rx="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 8.2v.2"/></symbol>
+  <symbol id="i-captions" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.4a2 2 0 1 0 0 3.2M17.5 10.4a2 2 0 1 0 0 3.2"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4.5v15M16 8v8M20 10.5v3"/></symbol>
+  <symbol id="i-source" viewBox="0 0 24 24"><path d="M5 7h14M5 12h9M5 17h6"/><circle cx="18" cy="16.5" r="2.4"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="11.5" width="7" height="5.5" rx="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5L18.5 10H12.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-rew" viewBox="0 0 24 24"><path d="M4 9.5A8.5 8.5 0 1 1 4.4 15"/><path d="M4 4.5v5h5"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M20 9.5A8.5 8.5 0 1 0 19.6 15"/><path d="M20 4.5v5h-5"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand"><b>RAIF</b><span>PLUS</span></div>
+  <div class="topbar__actions">
+    <button class="iconbtn" aria-label="بحث"><svg class="ic"><use href="#i-search"/></svg></button>
+    <button class="iconbtn" aria-label="قائمتي"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="iconbtn" aria-label="معلومات"><svg class="ic"><use href="#i-info"/></svg></button>
+  </div>
+</header>
+
+<main class="home">
+
+  <section class="hero" id="heroCard"
+    data-title="ضوء آيل للسقوط"
+    data-art="art-1"
+    data-year="2026"
+    data-genre="دراما · إخراج ليان حمدان"
+    data-desc="مصوّر يعود إلى مدينة تخلّى عنها، فيجد أن كل ما صوّره قد تغيّر إلا الضوء. رحلة هادئة في الذاكرة، والاعتراف المتأخّر، والفقد الذي لا يُصوَّر إلا بالانتظار.">
+    <div class="hero__art art-1"></div>
+    <div class="hero__scrim"></div>
+    <div class="hero__content">
+      <p class="eyebrow">إنتاج RAIF الأصلي</p>
+      <h1 class="hero__title">ضوء آيل<br>للسقوط</h1>
+      <div class="hero__meta">
+        <span>2026</span><span class="dot"></span>
+        <span>دراما</span><span class="dot"></span>
+        <span>1س 52د</span>
+        <span class="tag">4K HDR</span>
+        <span class="tag">Dolby 5.1</span>
+      </div>
+      <p class="hero__desc">مصوّر يعود إلى مدينة تخلّى عنها، فيجد أن كل ما صوّره قد تغيّر إلا الضوء.</p>
+      <div class="hero__actions">
+        <button class="btn btn--primary" id="playHero">
+          <svg class="ic ic--fill" style="width:17px;height:17px"><use href="#i-play"/></svg>
+          تشغيل
+        </button>
+        <button class="btn btn--ghost" id="infoHero">
+          <svg class="ic" style="width:17px;height:17px"><use href="#i-info"/></svg>
+          التفاصيل
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="shelf">
+    <div class="shelf__head">
+      <div>
+        <h2 class="shelf__title">مختارات RAIF</h2>
+        <p class="shelf__sub">تختارها الغرفة التحريرية كل خميس</p>
+      </div>
+      <button class="shelf__more">الكل <svg class="ic" style="width:14px;height:14px"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="row">
+      <button class="card" data-title="خط الأفق" data-art="art-2" data-year="2025" data-genre="غموض · 1س 44د"
+        data-desc="مهندسة صوت تسمع في تسجيل قديم ما لا ينبغي أن يكون هناك. كلما اقتربت من الحقيقة، ابتعد الصوت أكثر.">
+        <div class="card__art art-2"><span class="card__rank">1</span><span class="card__label">خط الأفق</span></div>
+        <p class="card__title">خط الأفق</p><p class="card__sub">2025 · غموض</p>
+      </button>
+      <button class="card" data-title="مدينة بلا مطر" data-art="art-3" data-year="2026" data-genre="دراما · 2س 08د"
+        data-desc="ثلاث عائلات تتقاسم بئرًا واحدًا في مدينة لا تعرف المطر. حكاية عن الماء، والكلمة، ومن يملك ذاكرة المكان.">
+        <div class="card__art art-3"><span class="card__label">مدينة بلا مطر</span></div>
+        <p class="card__title">مدينة بلا مطر</p><p class="card__sub">2026 · دراما</p>
+      </button>
+      <button class="card" data-title="ليلة في مرسى" data-art="art-4" data-year="2024" data-genre="جريمة · 1س 36د"
+        data-desc="حارس مرفأ يسجّل كل ما يحدث. في الليلة الأخيرة، يقرر ألا يسجّل شيئًا.">
+        <div class="card__art art-4"><span class="card__label">ليلة في مرسى</span></div>
+        <p class="card__title">ليلة في مرسى</p><p class="card__sub">2024 · جريمة</p>
+      </button>
+      <button class="card" data-title="الرمل والحبر" data-art="art-5" data-year="2025" data-genre="وثائقي · 1س 18د"
+        data-desc="خطّاطون في ثلاث مدن يكتبون ما لا يستطيعون قوله. وثائقي عن اليد التي تتذكّر قبل القلب.">
+        <div class="card__art art-5"><span class="card__label">الرمل والحبر</span></div>
+        <p class="card__title">الرمل والحبر</p><p class="card__sub">2025 · وثائقي</p>
+      </button>
+      <button class="card" data-title="صوت بعيد" data-art="art-6" data-year="2026" data-genre="رومانسي · 1س 47د"
+        data-desc="رسائل صوتية لم تُرسل، تجد طريقها بعد عشر سنوات إلى من كتبها.">
+        <div class="card__art art-6"><span class="card__label">صوت بعيد</span></div>
+        <p class="card__title">صوت بعيد</p><p class="card__sub">2026 · رومانسي</p>
+      </button>
+      <button class="card" data-title="الغرفة البيضاء" data-art="art-4" data-year="2023" data-genre="خيال علمي · 1س 29د"
+        data-desc="مريض يخضع لتجربة ذاكرة. كل جلسة تنجح أكثر من اللازم.">
+        <div class="card__art art-4"><span class="card__label">الغرفة البيضاء</span></div>
+        <p class="card__title">الغرفة البيضاء</p><p class="card__sub">2023 · خيال علمي</p>
+      </button>
+    </div>
+  </section>
+
+  <section class="shelf">
+    <div class="shelf__head">
+      <div>
+        <h2 class="shelf__title">يُعرض الآن</h2>
+        <p class="shelf__sub">جديد هذا الأسبوع</p>
+      </div>
+      <button class="shelf__more">الكل <svg class="ic" style="width:14px;height:14px"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="row">
+      <button class="card" data-title="حافة النهار" data-art="art-3" data-year="2026" data-genre="دراما · 1س 55د"
+        data-desc="عامل بناء يعود إلى قريته بعد عشرين عامًا ليجد أن البيت الذي بناه لم يُسكن قط.">
+        <div class="card__art art-3"><span class="card__label">حافة النهار</span></div>
+        <p class="card__title">حافة النهار</p><p class="card__sub">2026 · دراما</p>
+      </button>
+      <button class="card" data-title="ما تبقّى من الصيف" data-art="art-1" data-year="2025" data-genre="رومانسي · 1س 41د"
+        data-desc="صديفان يقرران إنهاء كل شيء في يوم واحد، ثم يغيّران رأيهما كل ساعة.">
+        <div class="card__art art-1"><span class="card__label">ما تبقّى من الصيف</span></div>
+        <p class="card__title">ما تبقّى من الصيف</p><p class="card__sub">2025 · رومانسي</p>
+      </button>
+      <button class="card" data-title="برج المراقبة" data-art="art-2" data-year="2026" data-genre="إثارة · 2س 02د"
+        data-desc="مراقب جوي يفقد الاتصال بطائرة واحدة، ويقرر ألا يخبر أحدًا حتى يتأكد.">
+        <div class="card__art art-2"><span class="card__label">برج المراقبة</span></div>
+        <p class="card__title">برج المراقبة</p><p class="card__sub">2026 · إثارة</p>
+      </button>
+      <button class="card" data-title="نافذة على الحائط" data-art="art-6" data-year="2024" data-genre="دراما · 1س 33د"
+        data-desc="امرأة تراقب جيرانها من نافذة لا تطل على شيء.">
+        <div class="card__art art-6"><span class="card__label">نافذة على الحائط</span></div>
+        <p class="card__title">نافذة على الحائط</p><p class="card__sub">2024 · دراما</p>
+      </button>
+      <button class="card" data-title="طريق الملح" data-art="art-5" data-year="2025" data-genre="مغامرة · 1س 58د"
+        data-desc="قافلة تعبر سبخة جافة بلا خريطة، وبلا سبب.">
+        <div class="card__art art-5"><span class="card__label">طريق الملح</span></div>
+        <p class="card__title">طريق الملح</p><p class="card__sub">2025 · مغامرة</p>
+      </button>
+    </div>
+  </section>
+
+  <section class="shelf" style="padding-bottom:40px">
+    <div class="shelf__head">
+      <div>
+        <h2 class="shelf__title">أفلام قصيرة</h2>
+        <p class="shelf__sub">أقل من ثلاثين دقيقة</p>
+      </div>
+      <button class="shelf__more">الكل <svg class="ic" style="width:14px;height:14px"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="row">
+      <button class="card" data-title="ثلاث دقائق صمت" data-art="art-2" data-year="2026" data-genre="قصة قصيرة · 22د"
+        data-desc="محطة راديو تُبثّ ليلًا لمستمع واحد فقط.">
+        <div class="card__art art-2"><span class="card__label">ثلاث دقائق صمت</span></div>
+        <p class="card__title">ثلاث دقائق صمت</p><p class="card__sub">2026 · 22د</p>
+      </button>
+      <button class="card" data-title="غرفة ٧" data-art="art-4" data-year="2025" data-genre="غموض · 14د"
+        data-desc="مفتاح واحد، ثلاثة أبواب، ولا أحد يعترف بالغرفة.">
+        <div class="card__art art-4"><span class="card__label">غرفة ٧</span></div>
+        <p class="card__title">غرفة ٧</p><p class="card__sub">2025 · 14د</p>
+      </button>
+      <button class="card" data-title="ماء ثابت" data-art="art-1" data-year="2026" data-genre="تجريبي · 9د"
+        data-desc="لقطة واحدة، وقارورة، وظلّ لا يتحرك.">
+        <div class="card__art art-1"><span class="card__label">ماء ثابت</span></div>
+        <p class="card__title">ماء ثابت</p><p class="card__sub">2026 · 9د</p>
+      </button>
+      <button class="card" data-title="آخر مكالمة" data-art="art-3" data-year="2024" data-genre="دراما · 17د"
+        data-desc="مكالمة واحدة تُغيّر خطة العودة.">
+        <div class="card__art art-3"><span class="card__label">آخر مكالمة</span></div>
+        <p class="card__title">آخر مكالمة</p><p class="card__sub">2024 · 17د</p>
+      </button>
+    </div>
+  </section>
+</main>
+
+<!-- detail -->
+<div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="detail__panel">
+    <div class="detail__art art-1" id="detailArt">
+      <button class="iconbtn" id="closeDetail" aria-label="إغلاق"
+        style="position:absolute;top:12px;inset-inline-start:12px;z-index:2;background:rgba(0,0,0,.45)">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="detail__body">
+      <h2 class="detail__title" id="detailTitle">—</h2>
+      <div class="hero__meta" id="detailMeta"></div>
+      <p class="detail__desc" id="detailDesc"></p>
+      <div class="detail__row">
+        <span class="chip"><i></i>Cinemeta · متصل</span>
+        <span class="chip"><i></i>OpenSubtitles · عربي</span>
+        <span class="chip chip--warn"><i></i>Torrentio · غير مستقر</span>
+      </div>
+      <div class="hero__actions">
+        <button class="btn btn--primary" id="detailPlay">
+          <svg class="ic ic--fill" style="width:17px;height:17px"><use href="#i-play"/></svg>
+          تشغيل الآن
+        </button>
+        <button class="btn btn--ghost">
+          <svg class="ic" style="width:17px;height:17px"><use href="#i-plus"/></svg>
+          قائمتي
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- player -->
+<section class="player" id="player" hidden aria-label="المشغّل">
+  <div class="player__stage">
+    <div class="player__art art-1" id="stageArt"></div>
+    <div class="player__vignette"></div>
+    <p class="player__subs" id="playerSubs"></p>
+  </div>
+
+  <div class="player__hairline"><span id="hairFill"></span></div>
+
+  <div class="player__ui" id="playerUI">
+    <div class="player__top">
+      <button class="iconbtn" id="closePlayer" aria-label="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="player__heading">
+        <p class="player__title" id="playerTitle">—</p>
+        <p class="player__source" id="sourceLine">—</p>
+      </div>
+    </div>
+
+    <div class="player__center">
+      <button class="player__skip" id="skipBack" aria-label="عشر ثوانٍ للخلف">
+        <svg class="ic"><use href="#i-rew"/></svg><small>10</small>
+      </button>
+      <button class="player__cta" id="playToggle" aria-label="تشغيل/إيقاف">
+        <svg class="ic" id="playIcon"><use href="#i-play"/></svg>
+      </button>
+      <button class="player__skip" id="skipFwd" aria-label="عشر ثوانٍ للأمام">
+        <svg class="ic"><use href="#i-fwd"/></svg><small>10</small>
+      </button>
+    </div>
+
+    <div class="player__bottom">
+      <div class="timeline">
+        <span class="timeline__time" id="tlNow">0:00</span>
+        <div class="timeline__track" id="timeline">
+          <div class="timeline__fill" id="tlFill"></div>
+          <div class="timeline__thumb" id="tlThumb"></div>
+        </div>
+        <span class="timeline__time" id="tlEnd">1:52:00</span>
+      </div>
+      <div class="player__actions">
+        <button class="pbtn" id="openSheet">
+          <svg class="ic"><use href="#i-source"/></svg>
+          <span class="label">المصادر والمسارات</span>
+        </button>
+        <button class="pbtn">
+          <svg class="ic"><use href="#i-captions"/></svg>
+          <span class="label">الترجمة</span>
+        </button>
+        <button class="pbtn">
+          <svg class="ic"><use href="#i-audio"/></svg>
+          <span class="label">الصوت</span>
+        </button>
+        <span class="spacer"></span>
+        <button class="pbtn" id="pipBtn">
+          <svg class="ic"><use href="#i-pip"/></svg>
+          <span class="label">صورة داخل صورة</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="bufferOverlay" hidden>
+    <div class="overlay__box">
+      <div class="spinner"></div>
+      <h3 id="bufferTitle">جارٍ الاتصال بالمصدر…</h3>
+      <p id="bufferHint">تجهيز المسار وقراءة الترويسة الأولى…</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="failOverlay" hidden>
+    <div class="overlay__box">
+      <span class="overlay__badge"><svg class="ic" style="width:13px;height:13px"><use href="#i-bolt"/></svg> فشل المصدر</span>
+      <h3>تعذّر تشغيل هذا المصدر</h3>
+      <p id="failReason">—</p>
+      <p id="failText" style="margin-top:12px;color:#dcd9d4"></p>
+      <div class="overlay__next" id="failNext"></div>
+      <div class="overlay__actions">
+        <button class="btn btn--primary" id="failNow">انتقل الآن</button>
+        <button class="btn btn--quiet" id="failPick">اختر مصدرًا</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet" aria-label="خيارات المشغّل">
+    <div class="sheet__grip"></div>
+    <div class="sheet__head">
+      <h2>خيارات المشغّل</h2>
+      <button class="iconbtn" id="closeSheet" aria-label="إغلاق"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="tabs">
+      <button class="tab is-active" data-tab="sources">المصادر</button>
+      <button class="tab" data-tab="audio">الصوت</button>
+      <button class="tab" data-tab="subs">الترجمة</button>
+      <button class="tab" data-tab="speed">السرعة</button>
+    </div>
+    <div class="sheet__body" id="sheetBody"></div>
+  </div>
+</section>
+
+<div class="pip" id="pip" hidden>
+  <div class="pip__art art-1" id="pipArt"></div>
+  <span class="pip__tag" id="pipTag">4K</span>
+  <div class="pip__bar"><span id="pipBar"></span></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <div class="toast__box">
+    <svg class="ic" id="toastIcon"><use href="#i-check"/></svg>
+    <span id="toastText"></span>
+  </div>
+</div>
+
+<script src="design/prototype.js"></script>
+</body>
+</html>
