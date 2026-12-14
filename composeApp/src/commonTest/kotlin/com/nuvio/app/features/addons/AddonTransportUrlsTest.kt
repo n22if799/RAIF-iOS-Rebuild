@@ -36,6 +36,21 @@ class AddonTransportUrlsTest {
         )
     }
 
+
+    @Test
+    fun `preserves Stremio extra delimiters and valid escapes while encoding Unicode`() {
+        assertEquals(
+            "https://addons.example.com/stream/movie/tt123/filename=Movie%26Part%20One%20%F0%9F%8E%AC.mkv&videoSize=42.json",
+            buildAddonResourceUrl(
+                manifestUrl = "https://addons.example.com/manifest.json",
+                resource = "stream",
+                type = "movie",
+                id = "tt123",
+                extraPathSegment = "filename=Movie%26Part%20One%20%F0%9F%8E%AC.mkv&videoSize=42",
+            ),
+        )
+    }
+
     @Test
     fun `encodes standalone dot path segments`() {
         assertEquals(
