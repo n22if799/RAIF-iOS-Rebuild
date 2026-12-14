@@ -83,7 +83,7 @@ internal fun mergeBuiltinAddonSources(
 ): List<ManagedAddon> {
     val currentRegistryIds = sources.mapTo(mutableSetOf()) { it.id }
     val merged = installed.map { addon ->
-        if (addon.isBuiltIn && addon.registryId !in currentRegistryIds) {
+        if (addon.isBuiltIn && (addon.registryId == null || addon.registryId !in currentRegistryIds)) {
             addon.copy(isBuiltIn = false, registryId = null)
         } else addon
     }.toMutableList()
