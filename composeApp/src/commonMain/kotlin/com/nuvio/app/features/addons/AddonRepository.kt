@@ -122,7 +122,28 @@ object AddonRepository {
         activeRefreshJobs.cancelAll()
         currentProfileId = effectiveProfileId
         initialized = false
-        _uiState.value = AddonsUiState()
+
+        val urls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        val enabledByUrl = loadLocalEnabledStates()
+        val builtinIdByUrl = AddonStorage.loadBuiltinAddonMappings(currentProfileId)
+            .entries.associate { (id, url) -> ensureManifestSuffix(url) to id }
+        _uiState.value = AddonsUiState(
+            addons = urls.map { url ->
+                val registryId = builtinIdByUrl[url]
+                ManagedAddon(
+                    manifestUrl = url,
+                    enabled = enabledByUrl[url] ?: true,
+                    isBuiltIn = registryId != null,
+                    registryId = registryId,
+                )
+            },
+        )
+        urls.forEach { url ->
+            if (_uiState.value.addons.any { it.manifestUrl == url && it.enabled }) {
+                refreshAddon(url, forceRefresh = true)
+            }
+        }
+        lastManifestRefreshAtMs = EpisodeReleaseDatePlatform.nowEpochMs()
         scope.launch { refreshBuiltinRegistry(force = true) }
     }
 
@@ -399,7 +420,7 @@ object AddonRepository {
         }
     }
     fun refreshAll() {
-        _uiState.value.addons.filter { it.enabled }.distinctBy { it.manifestUrl }.forEach { addon ->
+        _uiState.value.addons.filter { it.enabled || it.isBuiltIn }.distinctBy { it.manifestUrl }.forEach { addon ->
             refreshAddon(
                 manifestUrl = addon.manifestUrl,
                 forceRefresh = true,
