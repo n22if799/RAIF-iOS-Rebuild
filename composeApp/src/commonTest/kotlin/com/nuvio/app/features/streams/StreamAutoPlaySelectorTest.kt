@@ -31,8 +31,14 @@ class StreamAutoPlaySelectorTest {
                 selectedPlugins = setOf("Some plugin"),
             )
 
-        assertEquals(usenet, select(setOf(BUILT_IN_USENET_GROUP_NAME)))
-        assertEquals(usenet, select(emptySet(), StreamAutoPlaySource.INSTALLED_ADDONS_ONLY))
+        if (com.nuvio.app.features.usenet.UsenetRepository.isSupported) {
+            assertEquals(usenet, select(setOf(BUILT_IN_USENET_GROUP_NAME)))
+            assertEquals(usenet, select(emptySet(), StreamAutoPlaySource.INSTALLED_ADDONS_ONLY))
+        } else {
+            // iOS does not ship the native Usenet engine; do not auto-select an unplayable NZB.
+            assertNull(select(setOf(BUILT_IN_USENET_GROUP_NAME)))
+            assertEquals(addon, select(emptySet(), StreamAutoPlaySource.INSTALLED_ADDONS_ONLY))
+        }
         assertEquals(addon, select(setOf("AddonA")))
     }
 
