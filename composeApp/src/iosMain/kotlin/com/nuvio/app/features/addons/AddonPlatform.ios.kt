@@ -30,6 +30,7 @@ import platform.Foundation.NSUserDefaults
 actual object AddonStorage {
     private const val addonUrlsKey = "installed_manifest_urls"
     private const val addonEnabledStatesKey = "installed_manifest_enabled_states"
+    private const val builtinAddonMappingsKey = "builtin_addon_registry_mappings"
 
     actual fun loadInstalledAddonUrls(profileId: Int): List<String> =
         NSUserDefaults.standardUserDefaults
@@ -64,6 +65,30 @@ actual object AddonStorage {
             forKey = "${addonEnabledStatesKey}_$profileId",
         )
     }
+
+    actual fun loadBuiltinAddonMappings(profileId: Int): Map<String, String> =
+        NSUserDefaults.standardUserDefaults
+            .stringForKey("${builtinAddonMappingsKey}_$profileId")
+            .orEmpty()
+            .lineSequence()
+            .mapNotNull(::parseBuiltinAddonMappingLine)
+            .toMap()
+
+    actual fun saveBuiltinAddonMappings(profileId: Int, mappings: Map<String, String>) {
+        val payload = mappings.entries.joinToString(separator = "\n") { (id, url) ->
+            "$id\t$url"
+        }
+        NSUserDefaults.standardUserDefaults.setObject(
+            payload,
+            forKey = "${builtinAddonMappingsKey}_$profileId",
+        )
+    }
+}
+
+private fun parseBuiltinAddonMappingLine(line: String): Pair<String, String>? {
+    val id = line.substringBefore("\t").trim().takeIf { it.isNotEmpty() } ?: return null
+    val url = line.substringAfter("\t", "").trim().takeIf { it.isNotEmpty() } ?: return null
+    return id to url
 }
 
 private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {
