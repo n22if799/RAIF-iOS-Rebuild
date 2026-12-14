@@ -298,7 +298,7 @@ private fun InstalledAddonRow(
         } else {
             null
         },
-        onDeleteClick = { confirmDeletion = true },
+        onDeleteClick = if (addon.isBuiltIn) null else ({ confirmDeletion = true }),
     )
 
     if (confirmDeletion) {
@@ -527,7 +527,7 @@ private fun InstalledAddonCard(
     onRefreshClick: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
     onConfigureClick: (() -> Unit)?,
-    onDeleteClick: () -> Unit,
+    onDeleteClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -596,12 +596,14 @@ private fun InstalledAddonCard(
                     onClick = onConfigure,
                 )
             }
-            NuvioIconActionButton(
-                icon = Icons.Rounded.Delete,
-                contentDescription = stringResource(Res.string.addons_delete),
-                tint = MaterialTheme.colorScheme.error,
-                onClick = onDeleteClick,
-            )
+            onDeleteClick?.let { delete ->
+                NuvioIconActionButton(
+                    icon = Icons.Rounded.Delete,
+                    contentDescription = stringResource(Res.string.addons_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = delete,
+                )
+            }
         }
 
         if (!compact) {
@@ -611,6 +613,7 @@ private fun InstalledAddonCard(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
+                if (addon.isBuiltIn) NuvioInfoBadge(text = "RAIF"),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
