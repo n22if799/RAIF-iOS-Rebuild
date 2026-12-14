@@ -162,7 +162,7 @@ public struct StremioStreamDescriptor: Codable, Equatable, Sendable {
         }
         if let infoHash {
             let hash = infoHash.trimmingCharacters(in: .whitespacesAndNewlines)
-            let isHex = hash.count == 40 && hash.allSatisfy(\.isHexDigit)
+            let isHex = (hash.count == 40 || hash.count == 64) && hash.allSatisfy(\.isHexDigit)
             let isBase32 = hash.count == 32 && hash.uppercased().allSatisfy { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains($0) }
             if isHex || isBase32 { return .magnet(infoHash: hash, displayName: title ?? name) }
         }
@@ -190,14 +190,24 @@ public enum StremioStreamLink: Equatable, Sendable {
         }
         if scheme == "magnet" {
             let hash = components.queryItems?.first(where: { $0.name.lowercased() == "xt" })?.value
-            let prefix = "urn:btih:"
-            if let hash, hash.lowercased().hasPrefix(prefix) {
-                let token = String(hash.dropFirst(prefix.count))
-                let validHex = token.count == 40 && token.allSatisfy(\.isHexDigit)
+            let magnetName = name ?? components.queryItems?.first(where: { $0.name.lowercased() == "dn" })?.value
+            let btihPrefix = "urn:btih:"
+            if let hash, hash.lowercased().hasPrefix(btihPrefix) {
+                let token = String(hash.dropFirst(btihPrefix.count))
+                let validHex = (token.count == 40 || token.count == 64) && token.allSatisfy(\.isHexDigit)
                 let validBase32 = token.count == 32 && token.uppercased().allSatisfy { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains($0) }
                 if validHex || validBase32 {
-                    let magnetName = name ?? components.queryItems?.first(where: { $0.name.lowercased() == "dn" })?.value
                     return .magnet(infoHash: token, displayName: magnetName)
+                }
+            }
+            let btmhPrefix = "urn:btmh:"
+            if let hash, hash.lowercased().hasPrefix(btmhPrefix) {
+                let multihash = String(hash.dropFirst(btmhPrefix.count))
+                // BitTorrent v2 uses a SHA-256 multihash: 0x12 (sha2-256), 0x20 (32 bytes).
+                if multihash.count == 68,
+                   multihash.prefix(4).lowercased() == "1220",
+                   multihash.dropFirst(4).allSatisfy(\.isHexDigit) {
+                    return .magnet(infoHash: String(multihash.dropFirst(4)), displayName: magnetName)
                 }
             }
             return .unsupported("Magnet link has no valid BitTorrent info hash")
