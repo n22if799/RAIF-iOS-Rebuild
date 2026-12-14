@@ -613,10 +613,10 @@ private fun InstalledAddonCard(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                if (addon.isBuiltIn) NuvioInfoBadge(text = "RAIF"),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                if (addon.isBuiltIn) NuvioInfoBadge(text = "RAIF")
                 NuvioInfoBadge(
                     text = when {
                         !addon.enabled -> stringResource(Res.string.addons_badge_disabled)
