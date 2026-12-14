@@ -5,8 +5,7 @@
     {"id":"stremio-cinemeta","name":"Cinemeta","manifestUrl":"https://v3-cinemeta.strem.io/manifest.json","category":"catalog","enabledByDefault":true},
     {"id":"stremio-anime-kitsu","name":"Anime Kitsu","manifestUrl":"https://anime-kitsu.strem.fun/manifest.json","category":"catalog","enabledByDefault":true},
     {"id":"stremio-opensubtitles-v3","name":"OpenSubtitles v3","manifestUrl":"https://opensubtitles-v3.strem.io/manifest.json","category":"subtitles","enabledByDefault":true},
-    {"id":"stremio-public-domain","name":"Public Domain Movies","manifestUrl":"https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json","category":"catalog","enabledByDefault":true},
-    {"id":"stremio-torrentio","name":"Torrentio","manifestUrl":"https://torrentio.strem.fun/manifest.json","category":"torrent","enabledByDefault":false},
-    {"id":"stremio-torrentclaw","name":"TorrentClaw","manifestUrl":"https://torrentclaw.com/api/stremio/manifest.json","category":"torrent","enabledByDefault":false}
+    {"id":"stremio-public-domain","name":"Public Domain Movies","manifestUrl":"https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json","category":"torrent","enabledByDefault":false},
+    {"id":"stremio-torrentio","name":"Torrentio","manifestUrl":"https://torrentio.strem.fun/manifest.json","category":"torrent","enabledByDefault":false}
   ]
 }
