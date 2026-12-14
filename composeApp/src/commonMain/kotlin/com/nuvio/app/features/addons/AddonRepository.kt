@@ -182,15 +182,20 @@ object AddonRepository {
             log.i { "pullFromServer() — server returned ${rows.size} addons" }
 
             val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
+            val serverAddons = urls.map { url ->
+                val row = rowsByUrl[url]
+                existingByUrl[url].toPendingAddon(
+                    manifestUrl = url,
+                    userSetName = row?.name?.takeIf { it.isNotBlank() },
+                    enabled = row?.enabled,
+                )
+            }
+            val serverUrls = urls.toSet()
+            val localBuiltinAddons = existingByUrl.values.filter { addon ->
+                (addon.isBuiltIn || addon.registryId != null) && addon.manifestUrl !in serverUrls
+            }
             _uiState.value = AddonsUiState(
-                addons = urls.map { url ->
-                    val row = rowsByUrl[url]
-                    existingByUrl[url].toPendingAddon(
-                        manifestUrl = url,
-                        userSetName = row?.name?.takeIf { it.isNotBlank() },
-                        enabled = row?.enabled,
-                    )
-                },
+                addons = serverAddons + localBuiltinAddons,
             )
             restoreBuiltinRegistryIds()
             if (builtinSources.isNotEmpty()) applyBuiltinSources(builtinSources)
