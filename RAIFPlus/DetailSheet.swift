@@ -2,81 +2,41 @@ import SwiftUI
 
 struct DetailSheet: View {
     let title: Title
-    let onPlay: () -> Void
+    let onPlay: (Title, [StreamSource], Int) -> Void
+
+    @Environment(AddonStore.self) private var addons
+    @Environment(LibraryStore.self) private var library
+    @State private var loader = StreamLoader()
+    @State private var detail: MetaDetail?
+    @State private var isLoadingDetail = false
+
+    private var isRemote: Bool { title.remote != nil }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .bottom) {
-                    ArtworkView(palette: title.palette)
-                        .frame(height: 250)
-                        .clipped()
-
-                    LinearGradient(
-                        colors: [Theme.surface.opacity(0), Theme.surface],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 120)
-                }
-
+                header
                 VStack(alignment: .leading, spacing: 16) {
                     Text(title.name)
                         .font(Theme.display(30))
                         .foregroundStyle(Theme.text)
 
-                    HStack(spacing: 8) {
-                        Text(title.year)
-                        Circle().fill(Theme.dim2).frame(width: 3, height: 3)
-                        Text(title.genre)
-                        Circle().fill(Theme.dim2).frame(width: 3, height: 3)
-                        Text(title.duration)
-                        Text("4K HDR")
-                            .font(.system(size: 10.5, weight: .medium))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Theme.lineStrong, lineWidth: 1))
-                    }
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.dim)
+                    metaRow
 
-                    Text(title.synopsis)
+                    Text(detail?.description ?? title.synopsis)
                         .font(.system(size: 14))
                         .lineSpacing(7)
                         .foregroundStyle(Theme.text.opacity(0.75))
 
-                    HStack(spacing: 8) {
-                        statusChip("مباشر", color: Theme.ok)
-                        statusChip("عربي · ترجمة", color: Theme.ok)
-                        statusChip("P2P غير مستقر", color: Theme.warn)
+                    if let cast = detail?.cast, !cast.isEmpty {
+                        Text("بطولة: \(cast.prefix(4).joined(separator: "، "))")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.dim)
                     }
 
-                    HStack(spacing: 10) {
-                        Button(action: onPlay) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "play.fill").font(.system(size: 14, weight: .semibold))
-                                Text("تشغيل الآن").font(.system(size: 15, weight: .semibold))
-                            }
-                            .foregroundStyle(Theme.ink)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 15)
-                            .background(Capsule().fill(Theme.text))
-                        }
-                        .buttonStyle(.plain)
+                    actionRow
 
-                        Button {
-                        } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(Theme.text)
-                                .frame(width: 52, height: 50)
-                                .background(Circle().fill(Color.white.opacity(0.08)))
-                                .overlay(Circle().stroke(Theme.lineStrong, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("أضف إلى قائمتي")
-                    }
-                    .padding(.top, 4)
+                    sourcesSection
                 }
                 .padding(.horizontal, Theme.screenPad)
                 .padding(.bottom, 40)
@@ -84,16 +44,200 @@ struct DetailSheet: View {
             }
         }
         .background(Theme.surface)
+        .task {
+            guard let remote = title.remote else { return }
+            isLoadingDetail = true
+            if let addon = addons.addon(forRemote: remote.addonID) {
+                detail = try? await AddonClient().meta(addon: addon, type: remote.type, id: remote.metaID)
+            }
+            isLoadingDetail = false
+            await loader.load(title: title, store: addons)
+        }
     }
 
-    private func statusChip(_ text: String, color: Color) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(.system(size: 11.5))
+    // MARK: Header
+
+    private var header: some View {
+        ZStack(alignment: .bottom) {
+            Group {
+                if isRemote {
+                    PosterImage(title: title)
+                } else {
+                    ArtworkView(palette: title.palette)
+                }
+            }
+            .frame(height: 250)
+            .clipped()
+
+            LinearGradient(
+                colors: [Theme.surface.opacity(0), Theme.surface],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 120)
         }
+    }
+
+    private var metaRow: some View {
+        HStack(spacing: 8) {
+            if let info = detail?.releaseInfo ?? (title.year.isEmpty ? nil : title.year) {
+                Text(info)
+            }
+            if let runtime = detail?.runtime, !runtime.isEmpty {
+                Circle().fill(Theme.dim2).frame(width: 3, height: 3)
+                Text(runtime)
+            }
+            if let rating = detail?.imdbRating, !rating.isEmpty {
+                Circle().fill(Theme.dim2).frame(width: 3, height: 3)
+                Text("★ \(rating)")
+            }
+            if let genre = detail?.allGenres.first ?? (title.genre.isEmpty ? nil : title.genre) {
+                Circle().fill(Theme.dim2).frame(width: 3, height: 3)
+                Text(genre)
+            }
+        }
+        .font(.system(size: 13))
         .foregroundStyle(Theme.dim)
-        .padding(.horizontal, 11)
-        .padding(.vertical, 8)
-        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+    }
+
+    // MARK: Actions
+
+    private var actionRow: some View {
+        HStack(spacing: 10) {
+            Button {
+                playBest()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill").font(.system(size: 14, weight: .semibold))
+                    Text(library.entry(for: title).map { _ in "متابعة" } ?? "تشغيل الآن")
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(Capsule().fill(Theme.text))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                library.toggle(title)
+            } label: {
+                Image(systemName: library.contains(title) ? "checkmark" : "plus")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 52, height: 50)
+                    .background(Circle().fill(Color.white.opacity(0.08)))
+                    .overlay(Circle().stroke(Theme.lineStrong, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(library.contains(title) ? "إزالة من قائمتي" : "أضف إلى قائمتي")
+        }
+        .padding(.top, 4)
+    }
+
+    /// Plays the first healthy source; the sample titles use the local list.
+    private func playBest() {
+        if !isRemote {
+            onPlay(title, SampleContent.streams, 0)
+            return
+        }
+        let playable = loader.sections.flatMap { $0.sources.filter(\.healthy) }
+        guard !playable.isEmpty else { return }
+        onPlay(title, playable, 0)
+    }
+
+    // MARK: Sources
+
+    private var sourcesSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("المصادر")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Spacer()
+                if loader.isLoading {
+                    ProgressView().tint(Theme.dim).scaleEffect(0.8)
+                } else {
+                    Text("\(loader.sections.flatMap(\.sources).count) نتيجة")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.dim2)
+                }
+            }
+
+            if !isRemote {
+                localSources
+            } else if loader.sections.isEmpty && !loader.isLoading {
+                Text("لا يوجد مستودع بث مفعّل لهذا العنوان. فعّل Torrentio أو IPTV Nexus من الإعدادات.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Theme.dim2)
+                    .lineSpacing(3)
+            } else {
+                ForEach(loader.sections) { section in
+                    if let error = section.error {
+                        Text("\(section.addonName): \(error)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.warn)
+                    } else {
+                        ForEach(section.sources) { source in
+                            streamRow(source: source, section: section)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private var localSources: some View {
+        VStack(spacing: 8) {
+            ForEach(Array(SampleContent.streams.enumerated()), id: \.element.id) { index, source in
+                Button {
+                    onPlay(title, SampleContent.streams, index)
+                } label: {
+                    sourceRow(title: source.name, subtitle: "\(source.quality) · \(source.ping)", playable: true)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func streamRow(source: StreamSource, section: StreamSection) -> some View {
+        Button {
+            guard source.healthy else { return }
+            let playable = section.sources.filter(\.healthy)
+            let start = playable.firstIndex(where: { $0.id == source.id }) ?? 0
+            onPlay(title, playable, start)
+        } label: {
+            sourceRow(
+                title: "\(section.addonName) · \(source.quality)",
+                subtitle: source.note ?? source.ping,
+                playable: source.healthy
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(!source.healthy)
+    }
+
+    private func sourceRow(title: String, subtitle: String, playable: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: playable ? "play.circle.fill" : "exclamationmark.triangle")
+                .font(.system(size: 18))
+                .foregroundStyle(playable ? Theme.accent : Theme.warn)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(playable ? Theme.text : Theme.dim)
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.dim2)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface2))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
     }
 }

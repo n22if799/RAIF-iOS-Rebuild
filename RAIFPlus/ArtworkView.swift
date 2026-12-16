@@ -1,6 +1,26 @@
 import SwiftUI
 
-/// Procedural film stills: no bundled imagery, no network artwork.
+/// Poster artwork: the remote image when the add-on supplied one, the
+/// procedural still otherwise.
+struct PosterImage: View {
+    let title: Title
+
+    var body: some View {
+        ZStack {
+            ArtworkView(palette: title.palette)
+            if let url = title.posterURL {
+                AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.25))) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    }
+                }
+            }
+        }
+        .clipped()
+    }
+}
 struct ArtworkView: View {
     let palette: Palette
 

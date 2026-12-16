@@ -21,7 +21,11 @@ struct PlayerOptions: View {
     let title: Title
 
     @State private var tab: Tab
+    @Environment(AddonStore.self) private var addons
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("raif.subtitleLanguage") private var language = "off"
+    @AppStorage("raif.subtitleSize") private var subtitleSize = 1.0
+    @AppStorage("raif.subtitleColor") private var subtitleColor = "أبيض"
 
     init(model: PlayerModel, title: Title, initialTab: Tab = .sources) {
         self.model = model
@@ -145,22 +149,92 @@ struct PlayerOptions: View {
 
     private var subtitlesList: some View {
         VStack(spacing: 0) {
-            if model.subtitleOptions.isEmpty {
-                note("لا يحمل هذا المصدر ترجمة مضمّنة. يمكن ربط OpenSubtitles من سجل الإضافات لعرض الترجمات العربية.")
-            } else {
-                ForEach(Array(model.subtitleOptions.enumerated()), id: \.offset) { _, option in
-                    row(
-                        title: option.displayName.localizedTitle,
-                        hint: option.locale?.identifier ?? "مضمّن",
-                        selected: model.selectedSubtitle == option.displayName
-                    ) {
-                        model.selectSubtitle(option)
-                    }
-                }
-                row(title: "إيقاف", hint: "بدون ترجمة", selected: model.selectedSubtitle == nil) {
-                    model.selectSubtitle(nil)
-                }
+            note("تُجلب الترجمة من مستودعات الترجمة المفعّلة (OpenSubtitles وغيرها) وتُعرض داخل المشغّل. التعديلات تُحفظ لكل الأفلام.")
+
+            row(
+                title: "العربية",
+                hint: "من مستودع الترجمة",
+                selected: language == "ar"
+            ) {
+                language = "ar"
+                reloadSubtitles()
             }
+
+            row(
+                title: "الإنجليزية",
+                hint: "من مستودع الترجمة",
+                selected: language == "en"
+            ) {
+                language = "en"
+                reloadSubtitles()
+            }
+
+            row(
+                title: "إيقاف",
+                hint: "بدون ترجمة",
+                selected: language == "off"
+            ) {
+                language = "off"
+                model.cues = []
+                model.subtitleStatus = nil
+            }
+
+            if let status = model.subtitleStatus {
+                Text(status)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.dim2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
+            }
+
+            if !model.cues.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("توقيت الترجمة")
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(Theme.text)
+                        Spacer()
+                        Text(String(format: "%+.1f ث", model.subtitleOffset))
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Theme.dim)
+                    }
+
+                    HStack(spacing: 8) {
+                        Button("− 0.5") { model.shiftSubtitles(by: -0.5) }
+                        Button("+ 0.5") { model.shiftSubtitles(by: 0.5) }
+                        Spacer()
+                        Button("تصفير") { model.subtitleOffset = 0 }
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                }
+                .padding(.top, 12)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("حجم الترجمة")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.text)
+                Slider(value: $subtitleSize, in: 0.8...1.8, step: 0.1)
+                    .tint(Theme.accent)
+            }
+            .padding(.top, 14)
+
+            row(
+                title: "لون الترجمة",
+                hint: subtitleColor,
+                selected: true
+            ) {
+                subtitleColor = subtitleColor == "أبيض" ? "أصفر" : "أبيض"
+            }
+        }
+    }
+
+    private func reloadSubtitles() {
+        guard language != "off" else { return }
+        Task {
+            await model.loadSubtitles(title: title, addons: addons.addons, language: language)
         }
     }
 

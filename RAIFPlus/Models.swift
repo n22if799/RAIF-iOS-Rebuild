@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct Title: Identifiable, Hashable {
+struct Title: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let year: String
@@ -8,6 +8,60 @@ struct Title: Identifiable, Hashable {
     let duration: String
     let synopsis: String
     let palette: Palette
+    var posterURL: URL?
+    var backgroundURL: URL?
+    var remote: RemoteRef?
+
+    init(
+        id: String,
+        name: String,
+        year: String,
+        genre: String,
+        duration: String,
+        synopsis: String,
+        palette: Palette,
+        posterURL: URL? = nil,
+        backgroundURL: URL? = nil,
+        remote: RemoteRef? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.year = year
+        self.genre = genre
+        self.duration = duration
+        self.synopsis = synopsis
+        self.palette = palette
+        self.posterURL = posterURL
+        self.backgroundURL = backgroundURL
+        self.remote = remote
+    }
+
+    /// Bridges a Stremio catalog item into the app's own title model.
+    init(preview: MetaPreview, addonID: String) {
+        let genres = preview.allGenres
+        self.init(
+            id: "\(addonID)|\(preview.type)|\(preview.id)",
+            name: preview.name,
+            year: preview.releaseInfo ?? "",
+            genre: genres.first ?? preview.type,
+            duration: "",
+            synopsis: preview.description ?? "",
+            palette: Palette.fallback(for: preview.id),
+            posterURL: preview.poster.flatMap(URL.init(string:)),
+            backgroundURL: (preview.background ?? preview.poster).flatMap(URL.init(string:)),
+            remote: RemoteRef(addonID: addonID, type: preview.type, metaID: preview.id)
+        )
+    }
+
+    var metaLine: String {
+        [year, genre].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+struct RemoteRef: Hashable, Codable {
+    let addonID: String
+    let type: String
+    let metaID: String
 }
 
 struct Shelf: Identifiable {
@@ -18,8 +72,15 @@ struct Shelf: Identifiable {
 }
 
 /// Each palette is a small composition: sky, light source, horizon line.
-enum Palette: String, Hashable, CaseIterable {
+enum Palette: String, Hashable, CaseIterable, Codable {
     case sunset, fog, dune, night, field, dusk
+
+    /// Deterministic fallback so every remote title still gets artwork.
+    static func fallback(for seed: String) -> Palette {
+        let sum = seed.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
+        let all = Palette.allCases
+        return all[abs(sum) % all.count]
+    }
 
     var scene: ArtScene {
         switch self {

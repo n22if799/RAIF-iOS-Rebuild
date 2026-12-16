@@ -11,11 +11,16 @@ struct PlayerView: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var toastTask: Task<Void, Never>?
 
+    @Environment(AddonStore.self) private var addons
+    @Environment(LibraryStore.self) private var library
+    @AppStorage("raif.subtitleLanguage") private var subtitleLanguage = "off"
+    @AppStorage("raif.subtitleSize") private var subtitleSize = 1.0
+    @AppStorage("raif.subtitleColor") private var subtitleColor = "أبيض"
     @Environment(\.dismiss) private var dismiss
 
-    init(title: Title) {
+    init(title: Title, sources: [StreamSource] = SampleContent.streams, startAt index: Int = 0, resumeAt position: Double = 0) {
         self.title = title
-        _model = State(initialValue: PlayerModel(sources: SampleContent.streams))
+        _model = State(initialValue: PlayerModel(sources: sources, startAt: index, resumeAt: position))
     }
 
     var body: some View {
@@ -29,6 +34,8 @@ struct PlayerView: View {
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
                 .onTapGesture { toggleChrome() }
+
+            subtitleOverlay
 
             chrome
 
@@ -51,10 +58,15 @@ struct PlayerView: View {
         .onAppear {
             model.start()
             reveal()
+            if subtitleLanguage != "off" {
+                let language = subtitleLanguage
+                Task { await model.loadSubtitles(title: title, addons: addons.addons, language: language) }
+            }
         }
         .onDisappear {
             hideTask?.cancel()
             toastTask?.cancel()
+            library.record(title: title, position: model.time, duration: model.duration)
             model.player.pause()
         }
         .sheet(isPresented: $showOptions, onDismiss: { reveal() }) {
@@ -67,6 +79,25 @@ struct PlayerView: View {
     }
 
     // MARK: - Chrome
+
+    @ViewBuilder
+    private var subtitleOverlay: some View {
+        if let cue = model.currentCue {
+            VStack {
+                Spacer()
+                Text(cue)
+                    .font(.system(size: 19 * subtitleSize, weight: .medium))
+                    .foregroundStyle(subtitleColor == "أصفر" ? Color.yellow : Color.white)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .padding(.horizontal, 24)
+                    .shadow(color: .black.opacity(0.95), radius: 10, y: 2)
+                    .padding(.bottom, 120)
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+    }
 
     private var chrome: some View {
         VStack(spacing: 0) {
@@ -84,6 +115,7 @@ struct PlayerView: View {
     private var topBar: some View {
         HStack(alignment: .center, spacing: 10) {
             Button {
+                library.record(title: title, position: model.time, duration: model.duration)
                 dismiss()
             } label: {
                 Image(systemName: "chevron.right")

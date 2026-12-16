@@ -8,10 +8,13 @@ This repository now holds two things: a native **RAIF PLUS** SwiftUI app, and th
 - Identity: display name `RAIF PLUS`, bundle id `app.raif.plus`, no CINEMAX or Nuvio naming anywhere in the target.
 - Home: full-bleed cinematic hero with procedural artwork (no bundled or remote images), three curated shelves, detail sheet.
 - Player: full-screen `AVPlayer` over an `AVPlayerLayer`, quiet chrome that fades after 2.8 s, custom timeline with scrubbing, ±10 s, options sheet for sources / audio / subtitle tracks / speed, Picture in Picture, and automatic source failover with a 3-second countdown that resumes at the saved position.
-- Playback sources are public HLS test streams (`SampleContent.streams`); the add-on registry in `config/` is not wired to the app yet.
+- Settings screen: installed repositories with per-add-on **health check** (latency, HTTP outcome, declared resources), **detected capabilities** (catalog count, types, version), refresh, enable/disable and delete; install by manifest URL; playback defaults; **subtitle section** (language, size, colour, active subtitle providers).
+- Subtitles are fetched per title from the enabled subtitle add-ons, downloaded, parsed from SRT into timed cues, and drawn by the player with a live timing offset, size and colour that persist across films.
+- Add-on protocol (manifest, catalog, meta, stream, subtitles) is implemented natively; catalog rows, search and per-title stream lists come from the enabled add-ons. Direct HTTP(S) streams play; torrent descriptors are listed with the missing-engine reason.
+- Playback sources fall back to public HLS test streams for the bundled sample titles.
 - Design reference: [`docs/DESIGN-RAIF-PLUS.md`](docs/DESIGN-RAIF-PLUS.md), interactive web prototype at [`index.html`](index.html).
 
-Build status: simulator Debug build succeeds on the build Mac, and a Release build is signed and uploaded for the registered device. Install: https://build.milq.ai/install/8osJUE0rdD7d_YCx (development-signed, subject to Apple's provisioning limits). Playback and PiP on a real device have not been tested yet.
+Build status: Debug and Release both compile on the build Mac (`BUILD SUCCEEDED`, Xcode 27.2). A signed device build could not be produced in this session: `create_device_install_link` kept failing with "The build could not run on the build machine" after repeated retries. The previously published install link has expired, so there is currently **no valid IPA link** for this version.
 
 ## Legacy workspace — extracted CINEMAX IPA
 

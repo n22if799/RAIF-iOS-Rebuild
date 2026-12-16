@@ -10,6 +10,7 @@ struct StreamSource: Identifiable, Hashable {
     let ping: String
     let url: URL
     let healthy: Bool
+    var note: String? = nil
 }
 
 /// Owns the AVPlayer, the source failover policy and the track lists.
@@ -42,6 +43,11 @@ final class PlayerModel {
     var nextSourceLabel = ""
     var playbackRate: Float = 1
 
+    var cues: [SubtitleCue] = []
+    var subtitleOffset: Double = 0
+    var isLoadingSubtitles = false
+    var subtitleStatus: String?
+
     let player = AVPlayer()
 
     private var timeObserver: Any?
@@ -50,15 +56,28 @@ final class PlayerModel {
     private var pipController: AVPictureInPictureController?
     private weak var playerLayer: AVPlayerLayer?
 
+    private let autoplay = UserDefaults.standard.object(forKey: "raif.autoplay") as? Bool ?? true
+
     var currentSource: StreamSource { sources[sourceIndex] }
     var isPlaying: Bool { player.rate > 0 }
     var progress: Double { duration > 0 ? min(1, max(0, time / duration)) : 0 }
 
-    init(sources: [StreamSource]) {
-        self.sources = sources
+    /// The cue that should be on screen right now, if any.
+    var currentCue: String? {
+        guard !cues.isEmpty else { return nil }
+        let position = time + subtitleOffset
+        return cues.first { position >= $0.start && position <= $0.end }?.text
+    }
+
+    init(sources: [StreamSource], startAt index: Int = 0, resumeAt position: Double = 0) {
+        self.sources = sources.isEmpty ? SampleContent.streams : sources
+        self.sourceIndex = min(max(0, index), self.sources.count - 1)
+        self.pendingResume = position
         player.actionAtItemEnd = .pause
         addTimeObserver()
     }
+
+    private var pendingResume: Double = 0
 
     deinit {
         if let timeObserver {
@@ -72,7 +91,9 @@ final class PlayerModel {
 
     func start() {
         guard player.currentItem == nil else { return }
-        loadCurrent(resumeAt: nil)
+        let resume = pendingResume > 0 ? pendingResume : nil
+        pendingResume = 0
+        loadCurrent(resumeAt: resume)
     }
 
     func togglePlayback() {
@@ -118,8 +139,10 @@ final class PlayerModel {
         if let resumeAt, resumeAt > 1 {
             player.seek(to: CMTime(seconds: resumeAt, preferredTimescale: 600))
         }
-        player.play()
-        player.rate = playbackRate
+        if autoplay {
+            player.play()
+            player.rate = playbackRate
+        }
     }
 
     private func observe(_ item: AVPlayerItem) {
@@ -248,6 +271,26 @@ final class PlayerModel {
         guard let item = player.currentItem, let group = subtitleGroup else { return }
         item.select(option, in: group)
         selectedSubtitle = option?.displayName
+    }
+
+    // MARK: - Subtitles
+
+    func loadSubtitles(title: Title, addons: [InstalledAddon], language: String) async {
+        guard language != "off" else {
+            cues = []
+            subtitleStatus = nil
+            return
+        }
+        isLoadingSubtitles = true
+        subtitleStatus = "جارٍ تحميل الترجمة…"
+        let loaded = await SubtitleLoader().load(title: title, addons: addons, language: language)
+        cues = loaded
+        isLoadingSubtitles = false
+        subtitleStatus = loaded.isEmpty ? "لا ترجمة متاحة لهذا العنوان" : "\(loaded.count) سطرًا"
+    }
+
+    func shiftSubtitles(by delta: Double) {
+        subtitleOffset = min(10, max(-10, subtitleOffset + delta))
     }
 
     // MARK: - Picture in picture

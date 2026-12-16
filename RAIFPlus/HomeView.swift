@@ -1,8 +1,23 @@
 import SwiftUI
 
+struct PlaybackRequest: Identifiable {
+    let id = UUID()
+    let title: Title
+    let sources: [StreamSource]
+    let startAt: Int
+    var resumeAt: Double = 0
+}
+
 struct HomeView: View {
+    @Environment(AddonStore.self) private var addons
+    @Environment(CatalogStore.self) private var catalogs
+    @Environment(LibraryStore.self) private var library
+
     @State private var selected: Title?
-    @State private var playing: Title?
+    @State private var playing: PlaybackRequest?
+    @State private var showSettings = false
+    @State private var showSearch = false
+    @State private var showLibrary = false
 
     var body: some View {
         GeometryReader { geo in
@@ -11,15 +26,34 @@ struct HomeView: View {
                     HeroView(
                         title: SampleContent.featured,
                         height: geo.size.height * 0.78 + geo.safeAreaInsets.top,
-                        onPlay: { playing = SampleContent.featured },
+                        onPlay: {
+                            playing = PlaybackRequest(
+                                title: SampleContent.featured,
+                                sources: SampleContent.streams,
+                                startAt: 0,
+                                resumeAt: library.resumePosition(for: SampleContent.featured)
+                            )
+                        },
                         onInfo: { selected = SampleContent.featured }
                     )
 
+                    if !library.continueWatching.isEmpty {
+                        ShelfView(
+                            title: "متابعة المشاهدة",
+                            subtitle: "من حيث توقفت",
+                            titles: library.continueWatching
+                        ) { title in
+                            play(title)
+                        }
+                    }
+
                     ForEach(SampleContent.shelves) { shelf in
-                        ShelfView(shelf: shelf) { title in
+                        ShelfView(title: shelf.title, subtitle: shelf.subtitle, titles: shelf.titles) { title in
                             selected = title
                         }
                     }
+
+                    remoteSection
 
                     Color.clear.frame(height: 48)
                 }
@@ -27,25 +61,122 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .top)
             .background(Theme.ink)
             .overlay(alignment: .top) {
-                TopBar().padding(.top, geo.safeAreaInsets.top)
+                TopBar(
+                    onSearch: { showSearch = true },
+                    onLibrary: { showLibrary = true },
+                    onSettings: { showSettings = true }
+                )
+                .padding(.top, geo.safeAreaInsets.top)
             }
         }
         .background(Theme.ink)
+        .task {
+            await addons.seedIfNeeded()
+            if catalogs.rows.isEmpty {
+                await catalogs.reload(using: addons)
+            }
+        }
         .sheet(item: $selected) { title in
-            DetailSheet(title: title) {
+            DetailSheet(title: title) { title, sources, index in
                 selected = nil
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 450_000_000)
-                    playing = title
+                    playing = PlaybackRequest(
+                        title: title,
+                        sources: sources,
+                        startAt: index,
+                        resumeAt: library.resumePosition(for: title)
+                    )
                 }
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(28)
-                .presentationBackground(Theme.surface)
+            .presentationBackground(Theme.surface)
         }
-        .fullScreenCover(item: $playing) { title in
-            PlayerView(title: title)
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+                .presentationBackground(Theme.ink)
+        }
+        .sheet(isPresented: $showSearch) {
+            SearchView { title in
+                showSearch = false
+                selected = title
+            }
+            .presentationBackground(Theme.ink)
+        }
+        .sheet(isPresented: $showLibrary) {
+            LibraryView(
+                onSelect: { title in showLibrary = false; selected = title },
+                onPlay: { title in showLibrary = false; play(title) }
+            )
+            .presentationBackground(Theme.ink)
+        }
+        .fullScreenCover(item: $playing) { request in
+            PlayerView(
+                title: request.title,
+                sources: request.sources,
+                startAt: request.startAt,
+                resumeAt: request.resumeAt
+            )
+        }
+    }
+
+    /// Sample titles have bundled streams; remote titles need their add-on
+    /// sources first, so they open the detail sheet which resolves them.
+    private func play(_ title: Title) {
+        guard title.remote == nil else {
+            selected = title
+            return
+        }
+        playing = PlaybackRequest(
+            title: title,
+            sources: SampleContent.streams,
+            startAt: 0,
+            resumeAt: library.resumePosition(for: title)
+        )
+    }
+
+    // MARK: Remote rows
+
+    @ViewBuilder
+    private var remoteSection: some View {
+        if !catalogs.rows.isEmpty {
+            ForEach(catalogs.rows) { row in
+                if !row.titles.isEmpty {
+                    ShelfView(
+                        title: row.title,
+                        subtitle: "من \(row.addonName)",
+                        titles: row.titles
+                    ) { title in
+                        selected = title
+                    }
+                }
+            }
+        } else if catalogs.isReloading {
+            HStack(spacing: 10) {
+                ProgressView().tint(Theme.dim)
+                Text("جارٍ تحميل كتالوجات المستودعات…")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.dim)
+            }
+            .padding(.horizontal, Theme.screenPad)
+            .padding(.top, 28)
+        } else if addons.catalogAddons.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("لا يوجد مستودع مفعّل")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Text("أضف مستودع Stremio من الإعدادات لعرض كتالوجه هنا.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.dim2)
+                Button("فتح الإعدادات") { showSettings = true }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, Theme.screenPad)
+            .padding(.top, 30)
         }
     }
 }
@@ -53,6 +184,10 @@ struct HomeView: View {
 // MARK: - Top bar
 
 private struct TopBar: View {
+    let onSearch: () -> Void
+    let onLibrary: () -> Void
+    let onSettings: () -> Void
+
     var body: some View {
         HStack(spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -70,9 +205,9 @@ private struct TopBar: View {
             Spacer()
 
             HStack(spacing: 0) {
-                circleButton("magnifyingglass", label: "بحث")
-                circleButton("plus", label: "قائمتي")
-                circleButton("info.circle", label: "معلومات")
+                circleButton("magnifyingglass", label: "بحث", action: onSearch)
+                circleButton("bookmark", label: "مكتبتي", action: onLibrary)
+                circleButton("gearshape", label: "الإعدادات", action: onSettings)
             }
         }
         .padding(.horizontal, Theme.screenPad)
@@ -82,9 +217,8 @@ private struct TopBar: View {
         )
     }
 
-    private func circleButton(_ symbol: String, label: String) -> some View {
-        Button {
-        } label: {
+    private func circleButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .regular))
                 .foregroundStyle(Theme.text)
@@ -224,8 +358,10 @@ private struct HeroView: View {
 
 // MARK: - Shelves
 
-private struct ShelfView: View {
-    let shelf: Shelf
+struct ShelfView: View {
+    let title: String
+    let subtitle: String
+    let titles: [Title]
     let onSelect: (Title) -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -234,10 +370,10 @@ private struct ShelfView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(shelf.title)
+                    Text(title)
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    Text(shelf.subtitle)
+                    Text(subtitle)
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.dim2)
                 }
@@ -255,7 +391,7 @@ private struct ShelfView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 12) {
-                    ForEach(shelf.titles) { title in
+                    ForEach(titles) { title in
                         PosterCard(title: title, width: sizeClass == .regular ? 168 : 138) {
                             onSelect(title)
                         }
@@ -269,7 +405,7 @@ private struct ShelfView: View {
     }
 }
 
-private struct PosterCard: View {
+struct PosterCard: View {
     let title: Title
     let width: CGFloat
     let action: () -> Void
@@ -277,7 +413,7 @@ private struct PosterCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 9) {
-                ArtworkView(palette: title.palette)
+                PosterImage(title: title)
                     .frame(width: width, height: width * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                     .overlay(
@@ -309,7 +445,7 @@ private struct PosterCard: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
 
-                Text("\(title.year) · \(title.genre)")
+                Text(title.metaLine)
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.dim2)
                     .lineLimit(1)
@@ -317,6 +453,6 @@ private struct PosterCard: View {
             .frame(width: width, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title.name)، \(title.year)، \(title.genre)")
+        .accessibilityLabel("\(title.name)، \(title.metaLine)")
     }
 }
