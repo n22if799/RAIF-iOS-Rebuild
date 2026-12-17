@@ -11,19 +11,33 @@ final class AddonStore {
 
     private let client = AddonClient()
     private let storageKey = "raif.plus.addons.v2"
-
-    private static let seedURLs = [
-        "https://v3-cinemeta.strem.io/manifest.json",
-        "https://opensubtitles-v3.strem.io/manifest.json",
-        "https://torrentio.strem.fun/manifest.json",
-        "https://dearbulut.github.io/iptv/stremio/manifest.json"
-    ]
+    private let seedKey = "raif.plus.addonSeedVersion"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([InstalledAddon].self, from: data) {
-            addons = decoded
+            addons = Self.deduplicated(decoded)
         }
+    }
+
+    /// One entry per install link, keeping the first.
+    private static func deduplicated(_ list: [InstalledAddon]) -> [InstalledAddon] {
+        var seen = Set<String>()
+        return list.filter { seen.insert($0.manifestURL).inserted }
+    }
+
+    /// A manifest id is shared by every configured link of the same provider, so
+    /// the stored id adds a stable suffix of the link to keep entries distinct.
+    private func uniqueID(for manifestID: String, url: String) -> String {
+        guard addons.contains(where: { $0.id == manifestID }) else { return manifestID }
+        // FNV-1a: `String.hashValue` is seeded per process and would change
+        // between launches, duplicating entries on every re-seed.
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in url.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        return "\(manifestID)#\(hash % 100_000)"
     }
 
     var enabled: [InstalledAddon] { addons.filter(\.isEnabled) }
@@ -36,13 +50,20 @@ final class AddonStore {
 
     // MARK: Install
 
-    /// Seeds the registry the first time the app runs. Failures stay silent:
-    /// the app is usable offline and the user can retry from settings.
+    /// Installs the bundled list once per `AddonCatalog.seedVersion`. Entries
+    /// are matched by exact manifest URL, so re-running the seed refreshes them
+    /// instead of duplicating, while two different configured links to the same
+    /// provider stay separate as the user gave them.
     func seedIfNeeded() async {
-        guard addons.isEmpty, UserDefaults.standard.object(forKey: storageKey) == nil else { return }
-        for url in Self.seedURLs {
+        let installedSeed = UserDefaults.standard.integer(forKey: seedKey)
+        guard addons.isEmpty || installedSeed < AddonCatalog.seedVersion else { return }
+
+        isWorking = true
+        for url in AddonCatalog.seedManifestURLs {
             _ = try? await install(url: url, quiet: true)
         }
+        isWorking = false
+        UserDefaults.standard.set(AddonCatalog.seedVersion, forKey: seedKey)
         persist()
     }
 
@@ -55,20 +76,24 @@ final class AddonStore {
             let result = try await client.manifest(from: raw)
             let manifest = result.manifest
 
-            if let existing = addons.firstIndex(where: { $0.manifestURL == result.manifestURL.absoluteString }) {
+            // Same link, already installed: refresh it in place.
+            if let existing = addons.firstIndex(where: {
+                $0.manifestURL == result.manifestURL.absoluteString
+            }) {
                 addons[existing].name = manifest.name
                 addons[existing].version = manifest.version
                 addons[existing].summary = manifest.description
                 addons[existing].resources = manifest.resourceNames
                 addons[existing].types = manifest.resolvedTypes
                 addons[existing].catalogs = manifest.catalogs ?? []
+                addons[existing].transportURL = result.base.absoluteString
                 addons[existing].isEnabled = true
                 persist()
                 return addons[existing]
             }
 
             let installed = InstalledAddon(
-                id: manifest.id,
+                id: uniqueID(for: manifest.id, url: result.manifestURL.absoluteString),
                 manifestURL: result.manifestURL.absoluteString,
                 transportURL: result.base.absoluteString,
                 name: manifest.name,
