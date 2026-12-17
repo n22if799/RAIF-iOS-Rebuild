@@ -11,6 +11,11 @@ struct StreamSource: Identifiable, Hashable {
     let url: URL
     let healthy: Bool
     var note: String? = nil
+    var torrentHash: String? = nil
+    var trackers: [String] = []
+    var fileIndex: Int? = nil
+
+    var isTorrent: Bool { torrentHash != nil }
 }
 
 /// Owns the AVPlayer, the source failover policy and the track lists.
@@ -48,7 +53,11 @@ final class PlayerModel {
     var isLoadingSubtitles = false
     var subtitleStatus: String?
 
+    var torrentStatus: String = ""
+    var torrentProgress: Double = 0
+
     let player = AVPlayer()
+    let torrent = TorrentEngine()
 
     private var timeObserver: Any?
     private var itemObservation: NSKeyValueObservation?
@@ -85,6 +94,7 @@ final class PlayerModel {
         }
         itemObservation?.invalidate()
         failoverTask?.cancel()
+        torrent.stop()
     }
 
     // MARK: - Playback
@@ -132,7 +142,44 @@ final class PlayerModel {
         let source = sources[sourceIndex]
         phase = .loading
         failReason = ""
-        let item = AVPlayerItem(url: source.url)
+
+        if let hash = source.torrentHash {
+            guard torrentEnabled else {
+                fail(reason: "تشغيل التورنت معطّل من الإعدادات")
+                return
+            }
+            loadTorrent(source: source, hash: hash, resumeAt: resumeAt)
+            return
+        }
+
+        torrent.stop()
+        play(url: source.url, resumeAt: resumeAt)
+    }
+
+    private func loadTorrent(source: StreamSource, hash: String, resumeAt: Double?) {
+        torrentStatus = "جارٍ قراءة بيانات التورنت…"
+        torrentProgress = 0
+        torrent.stop()
+
+        Task { @MainActor in
+            do {
+                let localURL = try await torrent.prepare(
+                    infoHash: hash,
+                    trackers: source.trackers,
+                    fileIndex: source.fileIndex,
+                    name: source.note
+                )
+                self.torrentStatus = "البث من التورنت"
+                self.play(url: localURL, resumeAt: resumeAt)
+            } catch {
+                self.torrentStatus = error.localizedDescription
+                self.fail(reason: error.localizedDescription)
+            }
+        }
+    }
+
+    private func play(url: URL, resumeAt: Double?) {
+        let item = AVPlayerItem(url: url)
         item.preferredForwardBufferDuration = 6
         player.replaceCurrentItem(with: item)
         observe(item)
@@ -178,6 +225,10 @@ final class PlayerModel {
 
     var autoFailoverEnabled: Bool {
         UserDefaults.standard.object(forKey: "raif.autoFailover") as? Bool ?? true
+    }
+
+    var torrentEnabled: Bool {
+        UserDefaults.standard.object(forKey: "raif.torrentEnabled") as? Bool ?? true
     }
 
     private func addTimeObserver() {

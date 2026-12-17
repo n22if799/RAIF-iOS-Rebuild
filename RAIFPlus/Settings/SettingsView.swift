@@ -17,6 +17,8 @@ struct SettingsView: View {
     @AppStorage("raif.hideControls") private var hideControls = true
     @AppStorage("raif.engine") private var engine = "av"
     @AppStorage("raif.aspect") private var aspect = "fit"
+    @AppStorage("raif.torrentEnabled") private var torrentEnabled = true
+    @AppStorage("raif.prebufferSeconds") private var prebufferSeconds = 8.0
     @AppStorage("raif.subtitleSize") private var subtitleSize = 1.0
     @AppStorage("raif.subtitleLanguage") private var subtitleLanguage = "off"
     @AppStorage("raif.subtitleColor") private var subtitleColor = "أبيض"
@@ -316,6 +318,23 @@ struct SettingsView: View {
                 pickerRow("المحرك", selection: $engine, options: [("AVPlayer", "av"), ("تلقائي", "auto")])
                 divider
                 pickerRow("امتلاء الشاشة", selection: $aspect, options: [("ملاءمة", "fit"), ("تعبئة", "fill"), ("تمدّد", "stretch")])
+                divider
+                toggleRow("تشغيل التورنت", subtitle: "P2P مباشر عبر الأقران — قد يستغرق أول ثانية أطول", isOn: $torrentEnabled)
+                divider
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("حد التنزيل المسبق")
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(Theme.text)
+                    Text("عدد الثواني التي يجمعها المحرك قبل بدء التشغيل")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.dim2)
+                    Slider(value: $prebufferSeconds, in: 2...30, step: 1)
+                        .tint(Theme.accent)
+                    Text("\(Int(prebufferSeconds)) ثانية")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Theme.dim)
+                }
+                .padding(.vertical, 12)
             }
             .padding(.horizontal, 14)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))

@@ -13,11 +13,27 @@ struct StreamSection: Identifiable {
 
 enum StreamResolver {
     /// Turns Stremio stream descriptors into player sources. Direct HTTP(S)
-    /// links play; torrents are listed but flagged, since no torrent engine is
-    /// linked into this build yet.
+    /// links play immediately; torrents carry the info hash and trackers so the
+    /// engine can resolve them on demand.
     static func sources(from items: [StreamItem], addonName: String) -> [StreamSource] {
         items.map { item in
-            let quality = qualityLabel(in: item.summary) ?? "—"
+            let quality = StreamResolver.qualityLabel(in: item.summary) ?? "—"
+
+            if let torrent = item.torrentInfo {
+                return StreamSource(
+                    id: "\(addonName)-\(item.id)",
+                    name: addonName,
+                    quality: quality,
+                    ping: item.name ?? "تورنت",
+                    url: URL(string: "https://torrent.local/\(torrent.hash)") ?? URL(fileURLWithPath: "/"),
+                    healthy: true,
+                    note: item.title,
+                    torrentHash: torrent.hash,
+                    trackers: torrent.trackers,
+                    fileIndex: item.fileIdx
+                )
+            }
+
             if let urlString = item.url, item.isPlayable, let url = URL(string: urlString) {
                 return StreamSource(
                     id: "\(addonName)-\(item.id)",
@@ -29,14 +45,15 @@ enum StreamResolver {
                     note: item.title
                 )
             }
+
             return StreamSource(
                 id: "\(addonName)-\(item.id)",
                 name: addonName,
                 quality: quality,
-                ping: item.name ?? "تورنت",
-                url: URL(string: "https://invalid.local/torrent") ?? URL(fileURLWithPath: "/"),
+                ping: item.name ?? "بث",
+                url: URL(string: "https://invalid.local/stream") ?? URL(fileURLWithPath: "/"),
                 healthy: false,
-                note: item.isTorrent ? "يتطلب محرك تورنت غير مضمَّن في هذا البناء" : "لا يحمل رابطًا قابلًا للتشغيل"
+                note: "لا يحمل رابطًا قابلًا للتشغيل"
             )
         }
     }

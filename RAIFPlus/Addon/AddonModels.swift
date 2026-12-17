@@ -172,6 +172,8 @@ struct StreamItem: Codable, Identifiable, Hashable {
     let infoHash: String?
     let fileIdx: Int?
     let behaviorHints: StreamHints?
+    /// Torrent add-ons put the tracker list here rather than in a magnet.
+    let sources: [String]?
 
     var id: String {
         if let url { return url }
@@ -180,14 +182,27 @@ struct StreamItem: Codable, Identifiable, Hashable {
     }
 
     var isPlayable: Bool {
+        if infoHash != nil { return true }
         guard let url else { return false }
-        return url.hasPrefix("http://") || url.hasPrefix("https://")
+        return url.hasPrefix("http://") || url.hasPrefix("https://") || url.hasPrefix("magnet:")
     }
 
-    var isTorrent: Bool { infoHash != nil }
+    var isTorrent: Bool { infoHash != nil || (url?.hasPrefix("magnet:") ?? false) }
 
     var summary: String {
         [name, title].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// Info hash and trackers, whether the add-on used `infoHash` or a magnet.
+    var torrentInfo: (hash: String, trackers: [String])? {
+        if let magnet = url.flatMap(MagnetLink.parse) {
+            return (magnet.infoHash.hexString, magnet.trackers)
+        }
+        guard let infoHash else { return nil }
+        let trackerList = (sources ?? [])
+            .filter { $0.hasPrefix("tracker:") }
+            .map { String($0.dropFirst("tracker:".count)) }
+        return (infoHash.lowercased(), trackerList)
     }
 }
 

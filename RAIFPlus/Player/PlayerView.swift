@@ -40,7 +40,7 @@ struct PlayerView: View {
             chrome
 
             if case .loading = model.phase {
-                loadingOverlay(headline: "جارٍ الاتصال بالمصدر…", detail: model.currentSource.name)
+                loadingOverlay(headline: "جارٍ الاتصال بالمصدر…", detail: torrentDetail)
             }
 
             if case .switching(let name) = model.phase {
@@ -268,11 +268,26 @@ struct PlayerView: View {
             Text(detail)
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.dim)
+
+            if model.currentSource.isTorrent, model.torrentProgress > 0 {
+                ProgressView(value: model.torrentProgress)
+                    .tint(Theme.accent)
+                    .frame(width: 180)
+                Text("\(Int(model.torrentProgress * 100))% من الملف")
+                    .font(.system(size: 10.5, design: .monospaced))
+                    .foregroundStyle(Theme.dim2)
+            }
         }
         .padding(.horizontal, 30)
         .padding(.vertical, 26)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.black.opacity(0.62)))
         .transition(.opacity)
+    }
+
+    private var torrentDetail: String {
+        model.currentSource.isTorrent && !model.torrentStatus.isEmpty
+            ? model.torrentStatus
+            : model.currentSource.name
     }
 
     private func failureOverlay(reason: String) -> some View {
