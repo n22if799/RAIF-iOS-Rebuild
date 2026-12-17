@@ -62,6 +62,12 @@ struct RemoteRef: Hashable, Codable {
     let addonID: String
     let type: String
     let metaID: String
+
+    /// Series need a video id for streams: `tt1234:1:3`.
+    func videoID(season: Int?, episode: Int?) -> String {
+        guard let season, let episode else { return metaID }
+        return "\(metaID):\(season):\(episode)"
+    }
 }
 
 struct Shelf: Identifiable {

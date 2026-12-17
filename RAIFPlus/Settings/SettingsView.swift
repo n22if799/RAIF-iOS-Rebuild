@@ -13,6 +13,10 @@ struct SettingsView: View {
     @State private var isCheckingAll = false
     @AppStorage("raif.autoplay") private var autoplay = true
     @AppStorage("raif.preferHDR") private var preferHDR = true
+    @AppStorage("raif.autoFailover") private var autoFailover = true
+    @AppStorage("raif.hideControls") private var hideControls = true
+    @AppStorage("raif.engine") private var engine = "av"
+    @AppStorage("raif.aspect") private var aspect = "fit"
     @AppStorage("raif.subtitleSize") private var subtitleSize = 1.0
     @AppStorage("raif.subtitleLanguage") private var subtitleLanguage = "off"
     @AppStorage("raif.subtitleColor") private var subtitleColor = "أبيض"
@@ -305,24 +309,44 @@ struct SettingsView: View {
                 divider
                 toggleRow("تفضيل HDR", subtitle: "عند توفّر مصدر بدقة 4K", isOn: $preferHDR)
                 divider
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("حجم الترجمة")
-                            .font(.system(size: 13.5))
-                            .foregroundStyle(Theme.text)
-                        Spacer()
-                        Text(String(format: "%.1f×", subtitleSize))
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(Theme.dim)
-                    }
-                    Slider(value: $subtitleSize, in: 0.8...1.8, step: 0.1)
-                        .tint(Theme.accent)
-                }
-                .padding(.vertical, 12)
+                toggleRow("التبديل التلقائي للمصدر", subtitle: "ينتقل للمصدر التالي عند الفشل", isOn: $autoFailover)
+                divider
+                toggleRow("إخفاء أدوات المشغّل", subtitle: "تختفي بعد 2.8 ثانية", isOn: $hideControls)
+                divider
+                pickerRow("المحرك", selection: $engine, options: [("AVPlayer", "av"), ("تلقائي", "auto")])
+                divider
+                pickerRow("امتلاء الشاشة", selection: $aspect, options: [("ملاءمة", "fit"), ("تعبئة", "fill"), ("تمدّد", "stretch")])
             }
             .padding(.horizontal, 14)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
         }
+    }
+
+    private func pickerRow(_ label: String, selection: Binding<String>, options: [(String, String)]) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 13.5))
+                .foregroundStyle(Theme.text)
+            Spacer()
+            HStack(spacing: 6) {
+                ForEach(options, id: \.1) { title, value in
+                    Button {
+                        selection.wrappedValue = value
+                    } label: {
+                        Text(title)
+                            .font(.system(size: 11.5, weight: selection.wrappedValue == value ? .semibold : .regular))
+                            .foregroundStyle(selection.wrappedValue == value ? Theme.ink : Theme.text)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                Capsule().fill(selection.wrappedValue == value ? Theme.text : Color.white.opacity(0.07))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.vertical, 12)
     }
 
     private func toggleRow(_ title: String, subtitle: String, isOn: Binding<Bool>) -> some View {

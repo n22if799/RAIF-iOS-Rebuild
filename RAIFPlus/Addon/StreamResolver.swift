@@ -59,7 +59,7 @@ final class StreamLoader {
 
     private let client = AddonClient()
 
-    func load(title: Title, store: AddonStore) async {
+    func load(title: Title, store: AddonStore, videoID: String? = nil) async {
         guard let remote = title.remote else {
             sections = []
             return
@@ -77,10 +77,12 @@ final class StreamLoader {
             return
         }
 
+        let resolvedID = videoID ?? remote.metaID
+
         let collected = await withTaskGroup(of: StreamSection.self) { group -> [StreamSection] in
             for addon in targets {
                 let type = remote.type
-                let metaID = remote.metaID
+                let metaID = resolvedID
                 group.addTask { [client] in
                     do {
                         let items = try await client.streams(addon: addon, type: type, id: metaID)

@@ -164,6 +164,22 @@ final class PlayerModel {
         }
     }
 
+    var aspect: AVLayerVideoGravity {
+        switch UserDefaults.standard.string(forKey: "raif.aspect") ?? "fit" {
+        case "fill": return .resizeAspectFill
+        case "stretch": return .resize
+        default: return .resizeAspect
+        }
+    }
+
+    var hidesControls: Bool {
+        UserDefaults.standard.object(forKey: "raif.hideControls") as? Bool ?? true
+    }
+
+    var autoFailoverEnabled: Bool {
+        UserDefaults.standard.object(forKey: "raif.autoFailover") as? Bool ?? true
+    }
+
     private func addTimeObserver() {
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.25, preferredTimescale: 600),
@@ -189,6 +205,10 @@ final class PlayerModel {
         failoverTask?.cancel()
         player.pause()
         failReason = reason
+        guard autoFailoverEnabled else {
+            phase = .failed(reason)
+            return
+        }
         let next = nextHealthySource()
         nextSourceLabel = "\(sources[next].name) · \(sources[next].quality)"
         countdown = 3

@@ -100,8 +100,58 @@ struct MetaDetail: Codable, Hashable {
     let genre: [String]?
     let cast: [String]?
     let director: [String]?
+    let videos: [VideoItem]?
 
     var allGenres: [String] { genres ?? genre ?? [] }
+
+    /// Episodes grouped by season, ignoring trailers and featurettes.
+    var seasons: [SeasonGroup] {
+        guard let videos, !videos.isEmpty else { return [] }
+        let episodes = videos.filter { $0.season != nil && $0.episode != nil }
+        let grouped = Dictionary(grouping: episodes) { $0.season ?? 0 }
+        return grouped
+            .map { season, items in
+                SeasonGroup(
+                    id: season,
+                    number: season,
+                    episodes: items.sorted { ($0.episode ?? 0) < ($1.episode ?? 0) }
+                )
+            }
+            .sorted { $0.number < $1.number }
+    }
+
+    var isSeries: Bool { type.lowercased() == "series" }
+}
+
+struct VideoItem: Codable, Hashable, Identifiable {
+    let id: String
+    let title: String?
+    let season: Int?
+    let episode: Int?
+    let released: String?
+    let thumbnail: String?
+    let overview: String?
+
+    var label: String {
+        if let season, let episode {
+            return "الحلقة \(episode)"
+        }
+        return title ?? id
+    }
+
+    var episodeLine: String {
+        [season.map { "موسم \($0)" }, episode.map { "حلقة \($0)" }, released]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+}
+
+struct SeasonGroup: Identifiable, Hashable {
+    let id: Int
+    let number: Int
+    let episodes: [VideoItem]
+
+    var label: String { number == 0 ? "حلقات خاصة" : "الموسم \(number)" }
 }
 
 struct CatalogResponse: Codable {

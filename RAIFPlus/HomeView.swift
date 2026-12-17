@@ -88,6 +88,17 @@ struct HomeView: View {
                         resumeAt: library.resumePosition(for: title)
                     )
                 }
+            } onPlayEpisode: { title, episode, sources, index in
+                selected = nil
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 450_000_000)
+                    playing = PlaybackRequest(
+                        title: title,
+                        sources: sources,
+                        startAt: index,
+                        resumeAt: library.resumePosition(for: title)
+                    )
+                }
             }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)

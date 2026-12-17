@@ -10,7 +10,7 @@ struct PlayerSurface: UIViewRepresentable {
         let view = PlayerLayerHostView()
         view.backgroundColor = .black
         view.playerLayer.player = model.player
-        view.playerLayer.videoGravity = .resizeAspect
+        view.playerLayer.videoGravity = model.aspect
         model.attach(layer: view.playerLayer)
         return view
     }
@@ -19,6 +19,7 @@ struct PlayerSurface: UIViewRepresentable {
         if view.playerLayer.player !== model.player {
             view.playerLayer.player = model.player
         }
+        view.playerLayer.videoGravity = model.aspect
         model.attach(layer: view.playerLayer)
     }
 }
